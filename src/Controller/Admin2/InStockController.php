@@ -45,6 +45,7 @@ class InStockController extends AbstractController
 
         return $this->render('admin2/in_stock/index.html.twig', [
             'pagination'     => $this->admin2Paginator->paginate($query, $page, $perPage),
+            'totals'         => $this->inStockRepository->getAdminListTotals($search, $warehouseId),
             'warehouses'     => $this->warehouseRepository->findBy([], ['title' => 'ASC']),
             'search'         => $search,
             'warehouseId'    => $warehouseId ?? 0,
