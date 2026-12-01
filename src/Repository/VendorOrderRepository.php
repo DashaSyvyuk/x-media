@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\VendorOrder;
+use App\Entity\VendorOrderItem;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -29,15 +30,20 @@ class VendorOrderRepository extends ServiceEntityRepository
 
         $search = ltrim(trim($search), '#');
         if ($search !== '') {
-            // Join items only for filtering — do not select them (breaks KNP distinct pages).
-            $qb->leftJoin('v.items', 'items');
-
             $orX = $qb->expr()->orX(
                 $qb->expr()->like('LOWER(v.supplierOrderNumber)', ':searchText'),
                 $qb->expr()->like('LOWER(v.productTitle)', ':searchText'),
                 $qb->expr()->like('LOWER(supplier.title)', ':searchText'),
-                $qb->expr()->like('LOWER(items.title)', ':searchText'),
             );
+
+            // EXISTS avoids to-many join + distinct, which empties KNP pages.
+            $itemsDql = $this->getEntityManager()->createQueryBuilder()
+                ->select('1')
+                ->from(VendorOrderItem::class, 'searchItems')
+                ->where('searchItems.vendorOrder = v')
+                ->andWhere('LOWER(searchItems.title) LIKE :searchText')
+                ->getDQL();
+            $orX->add($qb->expr()->exists($itemsDql));
 
             if (ctype_digit($search)) {
                 $orX->add($qb->expr()->eq('v.id', ':searchId'));
@@ -45,8 +51,7 @@ class VendorOrderRepository extends ServiceEntityRepository
             }
 
             $qb->andWhere($orX)
-                ->setParameter('searchText', '%' . mb_strtolower($search) . '%')
-                ->distinct();
+                ->setParameter('searchText', '%' . mb_strtolower($search) . '%');
         }
 
         if ($status !== null && $status !== '') {
@@ -71,9 +76,9 @@ class VendorOrderRepository extends ServiceEntityRepository
         }
 
         // Always use aliased fields — bare "id" breaks KnpPaginator ("no component field [id]").
-        $qb->orderBy($allowedSorts[$sort], $direction);
-
-        return $qb;
+        return $qb
+            ->orderBy($allowedSorts[$sort], $direction)
+            ->addOrderBy('v.id', 'ASC');
     }
 
     /**

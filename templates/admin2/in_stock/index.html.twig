@@ -108,6 +108,16 @@
                         <tr><td colspan="6" class="text-center text-muted py-5">Записів наявності не знайдено</td></tr>
                     {% endfor %}
                 </tbody>
+                {% if pagination.getTotalItemCount() > 0 %}
+                    <tfoot>
+                        <tr class="in-stock-totals">
+                            <td colspan="3" class="text-end fw-semibold" data-label="">Разом</td>
+                            <td class="fw-semibold" data-label="Кількість">{{ totals.totalQuantity|number_format(0, '.', ' ') }}</td>
+                            <td class="fw-semibold" data-label="Закупівля">{{ totals.totalPurchaseAmount|number_format(0, '.', ' ') }} ₴</td>
+                            <td data-label=""></td>
+                        </tr>
+                    </tfoot>
+                {% endif %}
             </table>
         </div>
 

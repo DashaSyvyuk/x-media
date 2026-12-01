@@ -89,4 +89,27 @@ class InStockRepository extends ServiceEntityRepository
             ->orderBy($allowedSorts[$sort], $direction)
             ->addOrderBy('stock.id', 'ASC');
     }
+
+    /**
+     * Totals for the current admin list filters (all matching rows, not one page).
+     *
+     * @return array{totalQuantity: int, totalPurchaseAmount: int}
+     */
+    public function getAdminListTotals(string $search = '', ?int $warehouseId = null): array
+    {
+        $qb = $this->createAdminListQueryBuilder($search, $warehouseId, 'id', 'ASC');
+        $qb->resetDQLPart('orderBy')
+            ->select('COALESCE(SUM(stock.quantity), 0) AS totalQuantity')
+            ->addSelect(
+                'COALESCE(SUM(stock.quantity * COALESCE(stock.purchasePrice, 0)), 0) AS totalPurchaseAmount',
+            );
+
+        /** @var array{totalQuantity: int|string, totalPurchaseAmount: int|string} $row */
+        $row = $qb->getQuery()->getSingleResult();
+
+        return [
+            'totalQuantity'       => (int) $row['totalQuantity'],
+            'totalPurchaseAmount' => (int) $row['totalPurchaseAmount'],
+        ];
+    }
 }
