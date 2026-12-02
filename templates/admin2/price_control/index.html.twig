@@ -1,6 +1,19 @@
 {% extends 'admin2/layouts/base.html.twig' %}
 {% import 'admin2/price_control/_macros.html.twig' as price_macros %}
 
+{# Shared across body + javascripts blocks (Twig set inside a block is not visible elsewhere). #}
+{% set query = {
+    q: search,
+    status: status,
+    category: categoryId,
+    sort: sort,
+    dir: direction,
+    perPage: perPage,
+} %}
+{% set hasSearchFilters = search or status or categoryId %}
+{% set resultCount = pagination.getTotalItemCount() %}
+{% set querySuffix = app.request.queryString ? '?' ~ app.request.queryString : '' %}
+
 {% block title %}Контроль цін — X-media Admin{% endblock %}
 
 {% block stylesheets %}
@@ -9,18 +22,6 @@
 {% endblock %}
 
 {% block body %}
-    {% set query = {
-        q: search,
-        status: status,
-        category: categoryId,
-        sort: sort,
-        dir: direction,
-        perPage: perPage,
-    } %}
-    {% set hasSearchFilters = search or status or categoryId %}
-    {% set resultCount = pagination.getTotalItemCount() %}
-    {% set querySuffix = app.request.queryString ? '?' ~ app.request.queryString : '' %}
-
     <div class="price-control-page">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
             <div>
@@ -258,6 +259,14 @@
         formAction: path('admin2_price_control_bulk_price_search') ~ querySuffix,
         csrfTokenId: 'admin2_price_control_bulk_price_search',
         resultCount: resultCount,
+        filters: {
+            q: search,
+            status: status,
+            category: categoryId,
+            sort: sort,
+            dir: direction,
+            perPage: perPage,
+        },
         title: 'Зміна ціни для результату пошуку',
         hint: 'Додатне значення збільшує ціну сайту та Rozetka для всіх товарів за поточними фільтрами. Мінімум після зміни — 1 ₴.',
     } %}

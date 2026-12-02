@@ -4,6 +4,7 @@
     - formAction
     - csrfTokenId
     - resultCount (int) — products matching current filters
+    - filters (optional map: q, status, category, sort, dir, perPage, page)
     - title (optional)
     - hint (optional)
 #}
@@ -11,6 +12,7 @@
 {% set title = title|default('Зміна ціни для результату пошуку') %}
 {% set hint = hint|default('Додатне значення збільшує ціну, від’ємне — зменшує. Мінімальна ціна після зміни — 1 ₴.') %}
 {% set resultCount = resultCount|default(0) %}
+{% set filters = filters|default({}) %}
 
 <div class="modal fade" id="{{ modalId }}" tabindex="-1" aria-labelledby="{{ modalId }}Label" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -20,6 +22,11 @@
                   id="{{ modalId }}Form"
                   data-confirm-template="Змінити ціну на {delta} ₴ для {{ resultCount }} товар(ів) з поточного результату пошуку (сайт + Rozetka)?">
                 <input type="hidden" name="_token" value="{{ csrf_token(csrfTokenId) }}">
+                {% for key, value in filters %}
+                    {% if value is not same as(null) and value is not same as('') %}
+                        <input type="hidden" name="{{ key }}" value="{{ value }}">
+                    {% endif %}
+                {% endfor %}
                 <div class="modal-header border-0 pb-0">
                     <h5 class="modal-title" id="{{ modalId }}Label">{{ title }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
