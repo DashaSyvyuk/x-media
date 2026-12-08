@@ -18,17 +18,29 @@
         </div>
 
         <form method="POST" action="/sign_up" id="sign_up">
+            {# Honeypot for bots — must stay empty. #}
+            <div class="signup-hp" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden;">
+                <label for="signup_website_m">Website</label>
+                <input type="text"
+                       id="signup_website_m"
+                       name="{{ honeypotField|default('website') }}"
+                       value=""
+                       tabindex="-1"
+                       autocomplete="off">
+            </div>
             <div>
                 <p>Ім'я: <span class="required">*</span></p>
-                <input type="text" name="name" autocomplete="off" required>
+                <input type="text" name="name" autocomplete="off" required maxlength="80">
+                <p class="error name-error"></p>
             </div>
             <div>
                 <p>Прізвище:</p>
-                <input type="text" name="surname" autocomplete="off">
+                <input type="text" name="surname" autocomplete="off" maxlength="80">
             </div>
             <div>
                 <p>Номер телефону: <span class="required">*</span></p>
                 <input type="text" name="phone" autocomplete="off" required>
+                <p class="error phone-error"></p>
             </div>
             <div class="email">
                 <p>E-mail: <span class="required">*</span></p>
