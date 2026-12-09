@@ -47,7 +47,8 @@ class MyOrderController extends BaseController
 
         $text = $this->settingRepository->findOneBy(['slug' => 'there_is_no_active_order']);
 
-        $orders = $this->orderRepository->findBy(['user' => $user], ['createdAt' => 'DESC']);
+        $this->orderRepository->linkMatchingOrdersToUser($user);
+        $orders = $this->orderRepository->findRelatedToUser($user);
 
         $pagination = $paginator->paginate(
             $orders,

@@ -70,12 +70,8 @@ class SignUpController extends BaseController
 
         $this->signUpAntiBotGuard->registerSuccessfulAttempt($request);
 
-        $orders = $this->orderRepository->findBy(['email' => $email]);
-
-        foreach ($orders as $order) {
-            $order->setUser($user);
-            $this->orderRepository->update($order);
-        }
+        // Attach past guest orders by email or phone (also fixes old refresh-before-flush update).
+        $this->orderRepository->linkMatchingOrdersToUser($user);
 
         $link = sprintf('%s/confirm-email?hash=%s', $request->getHost(), $uuid);
 

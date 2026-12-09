@@ -41,39 +41,41 @@
         </div>
     </div>
 
-    {% if user.orders|length > 0 %}
-        <div class="card product-edit-section shadow-sm user-orders-table">
-            <div class="card-header">Замовлення ({{ user.orders|length }})</div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table products-table products-table--mobile-cards align-middle mb-0">
-                        <thead>
+    <div class="card product-edit-section shadow-sm user-orders-table">
+        <div class="card-header">Замовлення ({{ orders|length }}) <span class="text-muted fw-normal small">· за профілем, email або телефоном</span></div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table products-table products-table--mobile-cards align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Номер</th>
+                            <th>Статус</th>
+                            <th>Сума</th>
+                            <th>Дата</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in orders %}
                             <tr>
-                                <th>Номер</th>
-                                <th>Статус</th>
-                                <th>Сума</th>
-                                <th>Дата</th>
-                                <th></th>
+                                <td data-label="Номер">{{ order.orderNumber }}</td>
+                                <td data-label="Статус">{{ order_macros.order_status_badge(order.status) }}</td>
+                                <td data-label="Сума">{{ order_macros.money(order.total) }}</td>
+                                <td class="small text-muted" data-label="Дата">{{ order.createdAt|date('d.m.Y H:i') }}</td>
+                                <td class="text-end col-actions" data-label="">
+                                    <a href="{{ path('admin2_orders_edit', {id: order.id}) }}" class="btn btn-sm btn-outline-teal">Відкрити</a>
+                                </td>
                             </tr>
-                        </thead>
-                        <tbody>
-                            {% for order in user.orders %}
-                                <tr>
-                                    <td data-label="Номер">{{ order.orderNumber }}</td>
-                                    <td data-label="Статус">{{ order_macros.order_status_badge(order.status) }}</td>
-                                    <td data-label="Сума">{{ order_macros.money(order.total) }}</td>
-                                    <td class="small text-muted" data-label="Дата">{{ order.createdAt|date('d.m.Y H:i') }}</td>
-                                    <td class="text-end col-actions" data-label="">
-                                        <a href="{{ path('admin2_orders_edit', {id: order.id}) }}" class="btn btn-sm btn-outline-teal">Відкрити</a>
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
+                        {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">Замовлень не знайдено</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
             </div>
         </div>
-    {% endif %}
+    </div>
 
     <div class="product-edit-actions">
         <div class="card border-0 px-3 py-2 product-edit-actions__bar">
