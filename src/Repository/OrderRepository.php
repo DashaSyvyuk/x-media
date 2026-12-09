@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Order;
 use App\Entity\OrderItem;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -234,5 +235,91 @@ class OrderRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Orders linked to the user FK or matching email / phone (any format).
+     *
+     * @return list<Order>
+     */
+    public function findRelatedToUser(User $user): array
+    {
+        $email = mb_strtolower(trim($user->getEmail()));
+        $phoneDigits = self::normalizePhoneDigits($user->getPhone());
+        $phoneTail = strlen($phoneDigits) >= 9 ? substr($phoneDigits, -9) : '';
+
+        $qb = $this->createQueryBuilder('o');
+        $orX = $qb->expr()->orX('IDENTITY(o.user) = :userId');
+        $qb->setParameter('userId', $user->getId());
+
+        if ($email !== '') {
+            $orX->add('LOWER(TRIM(o.email)) = :email');
+            $qb->setParameter('email', $email);
+        }
+
+        if ($phoneTail !== '') {
+            // Broad prefilter; exact digit match is applied in PHP below.
+            $orX->add('o.phone LIKE :phoneTail');
+            $qb->setParameter('phoneTail', '%' . $phoneTail . '%');
+        }
+
+        /** @var list<Order> $candidates */
+        $candidates = $qb
+            ->andWhere($orX)
+            ->orderBy('o.createdAt', 'DESC')
+            ->addOrderBy('o.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+
+        $result = [];
+        foreach ($candidates as $order) {
+            if ($order->getUser()?->getId() === $user->getId()) {
+                $result[$order->getId()] = $order;
+                continue;
+            }
+
+            if ($email !== '' && mb_strtolower(trim((string) $order->getEmail())) === $email) {
+                $result[$order->getId()] = $order;
+                continue;
+            }
+
+            if ($phoneTail === '') {
+                continue;
+            }
+
+            $orderDigits = self::normalizePhoneDigits((string) $order->getPhone());
+            if ($orderDigits !== '' && str_ends_with($orderDigits, $phoneTail)) {
+                $result[$order->getId()] = $order;
+            }
+        }
+
+        return array_values($result);
+    }
+
+    /**
+     * Attach guest orders that match the user's email or phone.
+     */
+    public function linkMatchingOrdersToUser(User $user): int
+    {
+        $linked = 0;
+        foreach ($this->findRelatedToUser($user) as $order) {
+            if ($order->getUser() !== null) {
+                continue;
+            }
+
+            $order->setUser($user);
+            ++$linked;
+        }
+
+        if ($linked > 0) {
+            $this->getEntityManager()->flush();
+        }
+
+        return $linked;
+    }
+
+    public static function normalizePhoneDigits(?string $phone): string
+    {
+        return preg_replace('/\D+/', '', (string) $phone) ?? '';
     }
 }

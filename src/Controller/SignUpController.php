@@ -7,83 +7,89 @@ use App\Repository\OrderRepository;
 use App\Repository\ProductRepository;
 use App\Repository\SettingRepository;
 use App\Repository\UserRepository;
+use App\Service\SignUp\SignUpAntiBotGuard;
 use Carbon\Carbon;
 use Ramsey\Uuid\Uuid;
-use Symfony\Component\Mailer\MailerInterface;
-use Symfony\Component\Mime\Email;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mailer\MailerInterface;
+use Symfony\Component\Mime\Email;
 
 class SignUpController extends BaseController
 {
-    /**
-     * @param CategoryRepository $categoryRepository
-     * @param SettingRepository $settingRepository
-     * @param UserRepository $userRepository
-     * @param OrderRepository $orderRepository
-     * @param ProductRepository $productRepository
-     */
     public function __construct(
         private readonly CategoryRepository $categoryRepository,
         private readonly SettingRepository $settingRepository,
         private readonly UserRepository $userRepository,
         private readonly OrderRepository $orderRepository,
         private readonly ProductRepository $productRepository,
+        private readonly SignUpAntiBotGuard $signUpAntiBotGuard,
     ) {
         parent::__construct($this->categoryRepository, $this->settingRepository, $this->productRepository);
     }
 
     public function index(Request $request): Response
     {
-        return $this->renderTemplate($request, 'sign_up/index.html.twig', []);
+        return $this->renderTemplate($request, 'sign_up/index.html.twig', [
+            'honeypotField' => $this->signUpAntiBotGuard->honeypotFieldName(),
+        ]);
     }
 
     public function post(Request $request, MailerInterface $mailer): Response
     {
-        if ($this->userRepository->findOneBy(['email' => $request->request->get('email')])) {
+        $guard = $this->signUpAntiBotGuard->validate($request);
+        if ($guard['ok'] === false) {
+            if ($guard['silent']) {
+                return new Response(json_encode(['success' => true]));
+            }
+
             return new Response(json_encode([
-                'error' => 'Email already exists'
+                'error' => $guard['error'],
+            ]));
+        }
+
+        $email = trim((string) $request->request->get('email'));
+        if ($this->userRepository->findOneBy(['email' => $email])) {
+            return new Response(json_encode([
+                'error' => 'Email already exists',
             ]));
         }
 
         $uuid = Uuid::uuid4()->toString();
 
         $user = $this->userRepository->create([
-            'email' => $request->request->get('email'),
-            'name' => $request->request->get('name'),
-            'surname' => $request->request->get('surname'),
-            'phone' => $request->request->get('phone'),
-            'password' => $request->request->get('password'),
+            'email'     => $email,
+            'name'      => trim((string) $request->request->get('name')),
+            'surname'   => trim((string) $request->request->get('surname')),
+            'phone'     => trim((string) $request->request->get('phone')),
+            'password'  => (string) $request->request->get('password'),
             'confirmed' => false,
-            'hash' => $uuid,
+            'hash'      => $uuid,
             'expiredAt' => Carbon::now()->addHour(),
         ]);
 
-        $orders = $this->orderRepository->findBy(['email' => $request->request->get('email')]);
+        $this->signUpAntiBotGuard->registerSuccessfulAttempt($request);
 
-        foreach ($orders as $order) {
-            $order->setUser($user);
-            $this->orderRepository->update($order);
-        }
+        // Attach past guest orders by email or phone (also fixes old refresh-before-flush update).
+        $this->orderRepository->linkMatchingOrdersToUser($user);
 
         $link = sprintf('%s/confirm-email?hash=%s', $request->getHost(), $uuid);
 
         $message = (new Email())
             ->subject('Підтвердження email')
             ->from('x-media@x-media.com.ua')
-            ->to($request->request->get('email'))
+            ->to($email)
             ->html(
                 $this->renderView(
                     'emails/confirm-email.html.twig',
                     ['link' => $link]
                 ),
-            )
-        ;
+            );
 
         $mailer->send($message);
 
         return new Response(json_encode([
-            'success' => true
+            'success' => true,
         ]));
     }
 }

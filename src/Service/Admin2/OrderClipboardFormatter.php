@@ -69,7 +69,7 @@ final class OrderClipboardFormatter
             ! $this->rozetkaPaymentResolver->isPaid($apiOrder),
             (int) round((float) ($apiOrder['cost_with_discount'] ?? $apiOrder['cost'] ?? 0)),
             true,
-            $this->asString($apiOrder['current_seller_comment'] ?? null),
+            $this->rozetkaPaymentResolver->managerNotesText($apiOrder),
         );
     }
 

@@ -74,4 +74,49 @@ class UserRepository extends ServiceEntityRepository
 
         return $qb;
     }
+
+    public function findOneByEmailOrPhone(?string $email, ?string $phone): ?User
+    {
+        $email = mb_strtolower(trim((string) $email));
+        if ($email !== '') {
+            $byEmail = $this->findOneBy(['email' => $email]);
+            if ($byEmail instanceof User) {
+                return $byEmail;
+            }
+
+            // Case-insensitive fallback when stored email casing differs.
+            $byEmailCi = $this->createQueryBuilder('u')
+                ->andWhere('LOWER(TRIM(u.email)) = :email')
+                ->setParameter('email', $email)
+                ->setMaxResults(1)
+                ->getQuery()
+                ->getOneOrNullResult();
+            if ($byEmailCi instanceof User) {
+                return $byEmailCi;
+            }
+        }
+
+        $phoneDigits = OrderRepository::normalizePhoneDigits($phone);
+        $phoneTail = strlen($phoneDigits) >= 9 ? substr($phoneDigits, -9) : '';
+        if ($phoneTail === '') {
+            return null;
+        }
+
+        /** @var list<User> $candidates */
+        $candidates = $this->createQueryBuilder('u')
+            ->andWhere('u.phone LIKE :phoneTail')
+            ->setParameter('phoneTail', '%' . $phoneTail . '%')
+            ->setMaxResults(20)
+            ->getQuery()
+            ->getResult();
+
+        foreach ($candidates as $candidate) {
+            $candidateDigits = OrderRepository::normalizePhoneDigits($candidate->getPhone());
+            if ($candidateDigits !== '' && str_ends_with($candidateDigits, $phoneTail)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
 }

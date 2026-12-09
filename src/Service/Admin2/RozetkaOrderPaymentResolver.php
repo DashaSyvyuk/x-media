@@ -30,25 +30,35 @@ final class RozetkaOrderPaymentResolver
     }
 
     /**
+     * Current seller note plus history, one note per line (deduped).
+     *
      * @param array<string, mixed> $apiOrder
      */
-    private function managerNotesText(array $apiOrder): string
+    public function managerNotesText(array $apiOrder): string
     {
         $parts = [];
+        $seen = [];
 
-        $current = trim((string) ($apiOrder['current_seller_comment'] ?? ''));
-        if ($current !== '') {
-            $parts[] = $current;
-        }
+        $append = static function (string $text) use (&$parts, &$seen): void {
+            $text = trim($text);
+            if ($text === '') {
+                return;
+            }
+            $key = mb_strtolower($text);
+            if (isset($seen[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+            $parts[] = $text;
+        };
+
+        $append((string) ($apiOrder['current_seller_comment'] ?? ''));
 
         $history = $apiOrder['seller_comment'] ?? null;
         if (is_array($history)) {
             foreach ($history as $entry) {
                 if (is_string($entry)) {
-                    $text = trim($entry);
-                    if ($text !== '') {
-                        $parts[] = $text;
-                    }
+                    $append($entry);
                     continue;
                 }
 
@@ -56,13 +66,10 @@ final class RozetkaOrderPaymentResolver
                     continue;
                 }
 
-                $text = trim((string) ($entry['comment'] ?? $entry['text'] ?? ''));
-                if ($text !== '') {
-                    $parts[] = $text;
-                }
+                $append((string) ($entry['comment'] ?? $entry['text'] ?? ''));
             }
         }
 
-        return trim(implode("\n", $parts));
+        return implode("\n", $parts);
     }
 }

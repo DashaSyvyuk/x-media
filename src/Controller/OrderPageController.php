@@ -76,20 +76,19 @@ class OrderPageController extends BaseController
             $totalCart = $this->getTotalCart();
             $consent = $request->request->get('consent');
 
-            $user = null;
-            if ($email = trim($request->request->get('email'))) {
-                $user = $this->userRepository->findOneBy(['email' => $email]);
-            }
+            $email = trim((string) $request->request->get('email', ''));
+            $phone = trim((string) $request->request->get('phone', ''));
+            $user = $this->userRepository->findOneByEmailOrPhone($email, $phone);
 
             $order = $this->orderRepository->fill([
                 'orderNumber'      => $this->orderNumber->generateOrderNumber(),
-                'email'            => trim($request->request->get('email', '')),
+                'email'            => $email,
                 'name'             => trim($request->request->get('name', '')),
                 'surname'          => trim($request->request->get('surname', '')),
                 'address'          => $this->getAddress($request->request),
                 'city'             => trim($request->request->get('city', '')),
                 'office'           => trim($request->request->get('office', '')),
-                'phone'            => trim($request->request->get('phone', '')),
+                'phone'            => $phone,
                 'paytype'          => trim($request->request->get('paytype', '')),
                 'deltype'          => trim($request->request->get('deltype', '')),
                 'comment'          => trim($request->request->get('comment', '')),
