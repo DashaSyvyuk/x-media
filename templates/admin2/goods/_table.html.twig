@@ -47,8 +47,10 @@
                             {% endif %}
                         </td>
                         <td class="text-end text-nowrap">
-                            {% if item.supplierEarnings > 0 %}
-                                {{ goods_macros.money(item.supplierEarnings) }}
+                            {% if item.supplierEarnings != 0 %}
+                                <span class="{{ item.supplierEarnings >= 0 ? 'text-success' : 'text-danger' }} fw-semibold">
+                                    {{ goods_macros.money_signed(item.supplierEarnings) }}
+                                </span>
                             {% else %}
                                 <span class="text-muted">—</span>
                             {% endif %}

@@ -175,7 +175,7 @@ class PlanningGood
 
     public function setSupplierEarnings(float|string $supplierEarnings): void
     {
-        $this->supplierEarnings = number_format(max(0.0, (float) $supplierEarnings), 2, '.', '');
+        $this->supplierEarnings = number_format((float) $supplierEarnings, 2, '.', '');
     }
 
     public function getNotes(): ?string
