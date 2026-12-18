@@ -16,7 +16,6 @@
                     <th class="text-end text-nowrap">Доставка</th>
                     <th class="text-end text-nowrap" title="Враховується у маржі як витрата">Заробіток постачальника</th>
                     <th class="text-end text-nowrap">Продаж</th>
-                    <th>Склад</th>
                     <th>Нотатки</th>
                     <th class="text-center text-nowrap">Статус</th>
                     <th class="text-end text-nowrap">Маржа</th>
@@ -36,16 +35,14 @@
                         {% endif %}
                         <td class="fw-semibold">{{ item.name }}</td>
                         <td class="text-end text-nowrap">
-                            <div>{{ goods_macros.money(item.purchasePrice) }}</div>
-                            {{ goods_macros.payer_badge(item.purchasePaidBy) }}
+                            {{ goods_macros.payer_money(item.purchasePrice, item.purchasePaidBy) }}
                         </td>
                         <td class="text-end text-nowrap">
                             {% if item.deliveryPrice > 0 %}
-                                <div>{{ goods_macros.money(item.deliveryPrice) }}</div>
+                                {{ goods_macros.payer_money(item.deliveryPrice, item.deliveryPaidBy) }}
                             {% else %}
-                                <div class="text-muted">—</div>
+                                <span class="text-muted">—</span>
                             {% endif %}
-                            {{ goods_macros.payer_badge(item.deliveryPaidBy) }}
                         </td>
                         <td class="text-end text-nowrap">
                             {% if item.supplierEarnings > 0 %}
@@ -61,7 +58,6 @@
                                 <span class="text-muted">—</span>
                             {% endif %}
                         </td>
-                        <td class="text-muted">{{ item.warehouse ? item.warehouse.title : '—' }}</td>
                         <td class="small planning-goods-notes-cell">
                             {% if item.notes %}
                                 <span class="planning-goods-notes-text" title="{{ item.notes|e('html_attr') }}">{{ item.notes|nl2br }}</span>
@@ -94,7 +90,6 @@
                                     data-bs-target="#editPlanningGoodModal"
                                     data-id="{{ item.id }}"
                                     data-batch-id="{{ item.batch.id }}"
-                                    data-warehouse-id="{{ item.warehouse ? item.warehouse.id : '' }}"
                                     data-name="{{ item.name }}"
                                     data-purchase-price="{{ item.purchasePrice }}"
                                     data-purchase-paid-by="{{ item.purchasePaidBy }}"
@@ -129,7 +124,6 @@
                     <td class="text-end text-nowrap"><strong>{{ goods_macros.money(totals.delivery) }}</strong></td>
                     <td class="text-end text-nowrap"><strong>{{ goods_macros.money(totals.supplier_earnings) }}</strong></td>
                     <td class="text-end text-nowrap"><strong>{{ goods_macros.money(totals.sale) }}</strong></td>
-                    <td></td>
                     <td></td>
                     <td class="text-center text-nowrap">
                         <strong>{{ totals.sold_count }}/{{ totals.count }}</strong>

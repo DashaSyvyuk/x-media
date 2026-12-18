@@ -22,26 +22,13 @@
         update();
     };
 
-    const setPayerValue = (inputId, value) => {
-        const input = document.getElementById(inputId);
+    const setPayerSwitch = (switchId, value) => {
+        const input = document.getElementById(switchId);
         if (!input) {
             return;
         }
-        const checked = value === 'supplier' ? 'supplier' : 'me';
-        input.value = checked;
-        document.querySelectorAll(`.js-payer-btn[data-payer-target="${inputId}"]`).forEach((btn) => {
-            btn.classList.toggle('active', btn.dataset.payerValue === checked);
-        });
+        input.checked = value === 'supplier';
     };
-
-    document.addEventListener('click', (event) => {
-        const btn = event.target.closest('.js-payer-btn');
-        if (!btn) {
-            return;
-        }
-        event.preventDefault();
-        setPayerValue(btn.dataset.payerTarget, btn.dataset.payerValue);
-    });
 
     document.querySelectorAll('.planning-goods-blocks').forEach((container) => {
         container.addEventListener('click', (event) => {
@@ -75,8 +62,8 @@
         if (button?.dataset.batchId && batchSelect) {
             batchSelect.value = button.dataset.batchId;
         }
-        setPayerValue('createPurchasePaid_value', 'me');
-        setPayerValue('createDeliveryPaid_value', 'me');
+        setPayerSwitch('createPurchasePaid', 'me');
+        setPayerSwitch('createDeliveryPaid', 'me');
     });
 
     editGoodModal?.addEventListener('show.bs.modal', (event) => {
@@ -93,10 +80,9 @@
         document.getElementById('editPlanningGoodNotes').value = button.dataset.notes || '';
         document.getElementById('editPlanningGoodSalePrice').value = button.dataset.salePrice || '';
         document.getElementById('editPlanningGoodBatchId').value = button.dataset.batchId || '';
-        document.getElementById('editPlanningGoodWarehouseId').value = button.dataset.warehouseId || '';
 
-        setPayerValue('editPurchasePaid_value', button.dataset.purchasePaidBy);
-        setPayerValue('editDeliveryPaid_value', button.dataset.deliveryPaidBy);
+        setPayerSwitch('editPurchasePaid', button.dataset.purchasePaidBy);
+        setPayerSwitch('editDeliveryPaid', button.dataset.deliveryPaidBy);
 
         const soldToggle = document.getElementById('editPlanningGoodIsSold');
         soldToggle.checked = button.dataset.isSold === '1';

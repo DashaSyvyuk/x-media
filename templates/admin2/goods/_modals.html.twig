@@ -96,7 +96,7 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-md-10">
                         <label class="form-label" for="createPlanningGoodName">Назва</label>
                         <input type="text" name="name" id="createPlanningGoodName" class="form-control" required maxlength="255">
                     </div>
@@ -104,30 +104,17 @@
                         <label class="form-label" for="createPlanningGoodCreateCount">Кількість</label>
                         <input type="number" min="1" max="999" name="create_count" id="createPlanningGoodCreateCount" class="form-control" value="1" required>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="createPlanningGoodWarehouseId">Склад</label>
-                        <select name="warehouse_id" id="createPlanningGoodWarehouseId" class="form-select">
-                            <option value="">— Не обрано —</option>
-                            {% for warehouse in warehouses %}
-                                <option value="{{ warehouse.id }}">{{ warehouse.title }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
                     <div class="col-md-3">
                         <label class="form-label" for="createPlanningGoodPurchasePrice">Ціна закупки</label>
                         <input type="number" step="0.01" min="0" name="purchase_price" id="createPlanningGoodPurchasePrice" class="form-control" required>
-                        <div class="mt-2">
-                            <div class="form-text mb-1">Хто вклав</div>
-                            {{ goods_macros.payer_toggle('purchase_paid_by', 'me', 'createPurchasePaid') }}
-                        </div>
+                        <div class="form-text mb-1 mt-2">Хто вклав</div>
+                        {{ goods_macros.payer_switch('purchase_paid_by', 'me', 'createPurchasePaid') }}
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="createPlanningGoodDeliveryPrice">Доставка</label>
                         <input type="number" step="0.01" min="0" name="delivery_price" id="createPlanningGoodDeliveryPrice" class="form-control" value="0">
-                        <div class="mt-2">
-                            <div class="form-text mb-1">Хто вклав</div>
-                            {{ goods_macros.payer_toggle('delivery_paid_by', 'me', 'createDeliveryPaid') }}
-                        </div>
+                        <div class="form-text mb-1 mt-2">Хто вклав</div>
+                        {{ goods_macros.payer_switch('delivery_paid_by', 'me', 'createDeliveryPaid') }}
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="createPlanningGoodSupplierEarnings">Заробіток постачальника</label>
@@ -137,8 +124,8 @@
                         <label class="form-label" for="createPlanningGoodSalePrice">Ціна продажу</label>
                         <input type="number" step="0.01" min="0" name="sale_price" id="createPlanningGoodSalePrice" class="form-control">
                     </div>
-                    <div class="col-md-3 d-flex align-items-end">
-                        <div class="form-check form-switch mb-2">
+                    <div class="col-12">
+                        <div class="form-check form-switch">
                             <input class="form-check-input js-planning-good-sold-toggle" type="checkbox" name="is_sold" value="1" id="createPlanningGoodIsSold">
                             <label class="form-check-label fw-semibold" for="createPlanningGoodIsSold">Продано</label>
                         </div>
@@ -178,34 +165,21 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <div class="col-md-8">
+                    <div class="col-12">
                         <label class="form-label" for="editPlanningGoodName">Назва</label>
                         <input type="text" name="name" id="editPlanningGoodName" class="form-control" required maxlength="255">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="editPlanningGoodWarehouseId">Склад</label>
-                        <select name="warehouse_id" id="editPlanningGoodWarehouseId" class="form-select">
-                            <option value="">— Не обрано —</option>
-                            {% for warehouse in warehouses %}
-                                <option value="{{ warehouse.id }}">{{ warehouse.title }}</option>
-                            {% endfor %}
-                        </select>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="editPlanningGoodPurchasePrice">Ціна закупки</label>
                         <input type="number" step="0.01" min="0" name="purchase_price" id="editPlanningGoodPurchasePrice" class="form-control" required>
-                        <div class="mt-2">
-                            <div class="form-text mb-1">Хто вклав</div>
-                            {{ goods_macros.payer_toggle('purchase_paid_by', 'me', 'editPurchasePaid') }}
-                        </div>
+                        <div class="form-text mb-1 mt-2">Хто вклав</div>
+                        {{ goods_macros.payer_switch('purchase_paid_by', 'me', 'editPurchasePaid') }}
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="editPlanningGoodDeliveryPrice">Доставка</label>
                         <input type="number" step="0.01" min="0" name="delivery_price" id="editPlanningGoodDeliveryPrice" class="form-control" value="0">
-                        <div class="mt-2">
-                            <div class="form-text mb-1">Хто вклав</div>
-                            {{ goods_macros.payer_toggle('delivery_paid_by', 'me', 'editDeliveryPaid') }}
-                        </div>
+                        <div class="form-text mb-1 mt-2">Хто вклав</div>
+                        {{ goods_macros.payer_switch('delivery_paid_by', 'me', 'editDeliveryPaid') }}
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="editPlanningGoodSupplierEarnings">Заробіток постачальника</label>
@@ -215,8 +189,8 @@
                         <label class="form-label" for="editPlanningGoodSalePrice">Ціна продажу</label>
                         <input type="number" step="0.01" min="0" name="sale_price" id="editPlanningGoodSalePrice" class="form-control">
                     </div>
-                    <div class="col-md-3 d-flex align-items-end">
-                        <div class="form-check form-switch mb-2">
+                    <div class="col-12">
+                        <div class="form-check form-switch">
                             <input class="form-check-input js-planning-good-sold-toggle" type="checkbox" name="is_sold" value="1" id="editPlanningGoodIsSold">
                             <label class="form-check-label fw-semibold" for="editPlanningGoodIsSold">Продано</label>
                         </div>
