@@ -220,14 +220,24 @@
     max-width: 180px;
 }
 
-.planning-goods-amount--me {
-    color: #15803d;
-    font-weight: 600;
+.planning-goods-table thead th {
+    vertical-align: bottom;
+    white-space: normal;
+    line-height: 1.2;
 }
 
-.planning-goods-amount--supplier {
-    color: #dc2626;
-    font-weight: 600;
+.planning-goods-th-supplier {
+    min-width: 7.5rem;
+}
+
+.planning-goods-table .planning-goods-amount--me,
+.planning-goods-table .text-success.planning-goods-amount {
+    color: #15803d !important;
+}
+
+.planning-goods-table .planning-goods-amount--supplier,
+.planning-goods-table .text-danger.planning-goods-amount {
+    color: #dc2626 !important;
 }
 
 .planning-goods-payer-switch {

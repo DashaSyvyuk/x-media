@@ -8,8 +8,9 @@
 {%- endmacro %}
 
 {% macro payer_money(value, payer) -%}
-    <span class="planning-goods-amount {{ payer == 'supplier' ? 'planning-goods-amount--supplier' : 'planning-goods-amount--me' }}"
-          title="{{ payer == 'supplier' ? 'Оплатив постачальник' : 'Оплатив я' }}">
+    {%- set isSupplier = payer == 'supplier' -%}
+    <span class="planning-goods-amount fw-semibold {{ isSupplier ? 'text-danger planning-goods-amount--supplier' : 'text-success planning-goods-amount--me' }}"
+          title="{{ isSupplier ? 'Оплатив постачальник' : 'Оплатив я' }}">
         {{- value|number_format(2, '.', ' ') -}} ₴
     </span>
 {%- endmacro %}

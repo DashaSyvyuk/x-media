@@ -208,7 +208,7 @@ class PlanningGood
         $this->isSold = $isSold;
     }
 
-    /** My invested costs that reduce earnings (purchase/delivery only if I paid). */
+    /** My invested costs (purchase/delivery only if I paid) + supplier earnings. */
     public function getMyCost(): float
     {
         $cost = $this->getSupplierEarnings();
@@ -222,13 +222,17 @@ class PlanningGood
         return $cost;
     }
 
+    /** Deal margin: sale − purchase − delivery − supplier earnings (payer is display-only). */
     public function getMargin(): ?float
     {
         if (! $this->isSold || $this->salePrice === null) {
             return null;
         }
 
-        return $this->getSalePrice() - $this->getMyCost();
+        return $this->getSalePrice()
+            - $this->getPurchasePrice()
+            - $this->getDeliveryPrice()
+            - $this->getSupplierEarnings();
     }
 
     public function getTotalPurchaseValue(): float
