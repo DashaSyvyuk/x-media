@@ -55,7 +55,12 @@ class CrmProject
     private bool $isActive = true;
 
     /** @var Collection<int, CrmProjectCredential> */
-    #[ORM\OneToMany(mappedBy: 'project', targetEntity: CrmProjectCredential::class, cascade: ['all'], orphanRemoval: true)]
+    #[ORM\OneToMany(
+        mappedBy: 'project',
+        targetEntity: CrmProjectCredential::class,
+        cascade: ['all'],
+        orphanRemoval: true,
+    )]
     #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
     private Collection $credentials;
 

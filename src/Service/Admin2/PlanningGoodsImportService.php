@@ -121,7 +121,7 @@ final class PlanningGoodsImportService
                 'goods_count'         => count($goods),
                 'exists'              => $existing instanceof PlanningGoodBatch,
                 'existing_batch_id'   => $existing?->getId(),
-                'existing_goods_count'=> $existing instanceof PlanningGoodBatch
+                'existing_goods_count' => $existing instanceof PlanningGoodBatch
                     ? $existing->getGoods()->count()
                     : 0,
             ];
