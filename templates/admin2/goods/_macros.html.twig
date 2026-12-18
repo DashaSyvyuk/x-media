@@ -1,17 +1,17 @@
 {% macro money(value) -%}
-    {{- value|number_format(2, '.', ' ') -}} ₴
+    {{- value|number_format(2, '.', ' ') -}} zł
 {%- endmacro %}
 
 {% macro money_signed(value) -%}
     {%- if value > 0 -%}+{% endif -%}
-    {{- value|number_format(2, '.', ' ') -}} ₴
+    {{- value|number_format(2, '.', ' ') -}} zł
 {%- endmacro %}
 
 {% macro payer_money(value, payer) -%}
     {%- set isSupplier = payer == 'supplier' -%}
     <span class="planning-goods-amount fw-semibold {{ isSupplier ? 'text-danger planning-goods-amount--supplier' : 'text-success planning-goods-amount--me' }}"
           title="{{ isSupplier ? 'Оплатив постачальник' : 'Оплатив я' }}">
-        {{- value|number_format(2, '.', ' ') -}} ₴
+        {{- value|number_format(2, '.', ' ') -}} zł
     </span>
 {%- endmacro %}
 
