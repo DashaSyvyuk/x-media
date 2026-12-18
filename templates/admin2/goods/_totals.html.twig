@@ -6,6 +6,10 @@
         <strong class="planning-goods-total-item__value">{{ goods_macros.money(totals.purchase) }}</strong>
     </div>
     <div class="planning-goods-total-item">
+        <span class="planning-goods-total-item__label">Заробіток постачальника</span>
+        <strong class="planning-goods-total-item__value">{{ goods_macros.money(totals.supplier_earnings|default(0)) }}</strong>
+    </div>
+    <div class="planning-goods-total-item">
         <span class="planning-goods-total-item__label">Продаж</span>
         <strong class="planning-goods-total-item__value">{{ goods_macros.money(totals.sale) }}</strong>
     </div>

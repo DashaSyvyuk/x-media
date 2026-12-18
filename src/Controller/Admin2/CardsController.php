@@ -4,6 +4,7 @@ namespace App\Controller\Admin2;
 
 use App\Entity\Card;
 use App\Entity\CardOperation;
+use App\Form\Admin2\CardType;
 use App\Repository\CardOperationRepository;
 use App\Repository\CardRepository;
 use App\Service\Admin2\NbpExchangeRateService;
@@ -47,6 +48,53 @@ final class CardsController extends AbstractController
         ]);
     }
 
+    #[Route('/admin/cards/create', name: 'admin2_cards_store', methods: ['POST'])]
+    public function store(Request $request): Response
+    {
+        return $this->handleCardSave($request, new Card(), false);
+    }
+
+    #[Route(
+        '/admin/cards/{id}/update',
+        name: 'admin2_cards_update',
+        methods: ['POST'],
+        requirements: ['id' => '\d+'],
+    )]
+    public function update(Request $request, int $id): Response
+    {
+        $card = $this->cardRepository->find($id);
+        if (! $card instanceof Card) {
+            throw $this->createNotFoundException('Картку не знайдено.');
+        }
+
+        return $this->handleCardSave($request, $card, true);
+    }
+
+    #[Route(
+        '/admin/cards/{id}/delete',
+        name: 'admin2_cards_delete',
+        methods: ['POST'],
+        requirements: ['id' => '\d+'],
+    )]
+    public function delete(Request $request, int $id): Response
+    {
+        if (! $this->isCsrfTokenValid('admin2_card', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Невірний CSRF-токен.');
+
+            return $this->redirectToRoute('admin2_cards');
+        }
+
+        $card = $this->cardRepository->find($id);
+        if ($card instanceof Card) {
+            $title = $card->getTitle();
+            $this->entityManager->remove($card);
+            $this->entityManager->flush();
+            $this->addFlash('success', sprintf('Картку «%s» видалено.', $title));
+        }
+
+        return $this->redirectToRoute('admin2_cards');
+    }
+
     #[Route('/admin/cards/{id}', name: 'admin2_cards_show', methods: ['GET'], requirements: ['id' => '\d+'])]
     public function show(int $id): Response
     {
@@ -69,6 +117,33 @@ final class CardsController extends AbstractController
             'plnUahRate'  => $this->exchangeRateService->getPlnToUahRate(),
             'activeTotal' => $this->sumActiveAmounts($flat),
         ]);
+    }
+
+    private function handleCardSave(Request $request, Card $card, bool $isEdit): Response
+    {
+        if (! $this->isCsrfTokenValid('admin2_card', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Невірний CSRF-токен.');
+
+            return $this->redirectToRoute('admin2_cards');
+        }
+
+        $form = $this->createForm(CardType::class, $card);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            if (! $isEdit) {
+                $this->entityManager->persist($card);
+            }
+
+            $this->entityManager->flush();
+            $this->addFlash('success', $isEdit
+                ? sprintf('Картку «%s» збережено.', $card->getTitle())
+                : sprintf('Картку «%s» створено.', $card->getTitle()));
+        } else {
+            $this->addFlash('error', 'Перевірте правильність полів картки.');
+        }
+
+        return $this->redirectToRoute('admin2_cards');
     }
 
     /**

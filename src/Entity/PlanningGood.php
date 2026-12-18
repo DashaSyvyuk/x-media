@@ -39,6 +39,12 @@ class PlanningGood
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2, nullable: true)]
     private ?string $salePrice = null;
 
+    #[ORM\Column(type: 'decimal', precision: 12, scale: 2, options: ['default' => 0])]
+    private string $supplierEarnings = '0.00';
+
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $notes = null;
+
     #[ORM\Column(type: 'boolean', options: ['default' => false])]
     private bool $isSold = false;
 
@@ -115,6 +121,36 @@ class PlanningGood
             : number_format((float) $salePrice, 2, '.', '');
     }
 
+    public function getSupplierEarnings(): float
+    {
+        return (float) $this->supplierEarnings;
+    }
+
+    public function setSupplierEarnings(float|string $supplierEarnings): void
+    {
+        $this->supplierEarnings = number_format(max(0.0, (float) $supplierEarnings), 2, '.', '');
+    }
+
+    public function getNotes(): ?string
+    {
+        return $this->notes;
+    }
+
+    public function setNotes(?string $notes): void
+    {
+        $notes = $notes !== null ? trim($notes) : null;
+        $this->notes = $notes !== '' ? $notes : null;
+    }
+
+    public function getShippingClipboardText(): string
+    {
+        return sprintf(
+            "%s\nОтримувач:\n%s",
+            $this->name,
+            (string) ($this->notes ?? ''),
+        );
+    }
+
     public function isSold(): bool
     {
         return $this->isSold;
@@ -131,7 +167,10 @@ class PlanningGood
             return null;
         }
 
-        return $this->getSalePrice() - $this->getPurchasePrice() - $this->getDeliveryPrice();
+        return $this->getSalePrice()
+            - $this->getPurchasePrice()
+            - $this->getDeliveryPrice()
+            - $this->getSupplierEarnings();
     }
 
     public function getTotalPurchaseValue(): float

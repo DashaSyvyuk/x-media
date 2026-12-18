@@ -65,6 +65,8 @@
         document.getElementById('editPlanningGoodName').value = button.dataset.name || '';
         document.getElementById('editPlanningGoodPurchasePrice').value = button.dataset.purchasePrice || '';
         document.getElementById('editPlanningGoodDeliveryPrice').value = button.dataset.deliveryPrice || '0';
+        document.getElementById('editPlanningGoodSupplierEarnings').value = button.dataset.supplierEarnings || '0';
+        document.getElementById('editPlanningGoodNotes').value = button.dataset.notes || '';
         document.getElementById('editPlanningGoodSalePrice').value = button.dataset.salePrice || '';
         document.getElementById('editPlanningGoodBatchId').value = button.dataset.batchId || '';
         document.getElementById('editPlanningGoodWarehouseId').value = button.dataset.warehouseId || '';

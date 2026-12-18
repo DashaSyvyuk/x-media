@@ -43,8 +43,6 @@
                     {% include 'admin2/settings/_tab_currencies.html.twig' %}
                 {% elseif activeTab == 'fops' %}
                     {% include 'admin2/settings/_tab_fops.html.twig' %}
-                {% elseif activeTab == 'cards' %}
-                    {% include 'admin2/settings/_tab_cards.html.twig' %}
                 {% elseif activeTab == 'shop' %}
                     {% include 'admin2/settings/_tab_shop.html.twig' %}
                 {% elseif activeTab == 'delivery' %}
@@ -62,8 +60,6 @@
         {% include 'admin2/settings/_modals_currencies.html.twig' %}
     {% elseif activeTab == 'fops' %}
         {% include 'admin2/settings/_modals_fops.html.twig' %}
-    {% elseif activeTab == 'cards' %}
-        {% include 'admin2/settings/_modals_cards.html.twig' %}
     {% elseif activeTab == 'shop' %}
         {% include 'admin2/settings/_modals_shop.html.twig' %}
     {% elseif activeTab == 'payment' %}
@@ -90,8 +86,6 @@
     {% elseif activeTab == 'fops' %}
         <script src="{{ asset('js/admin2-order-copy.js') }}" defer></script>
         <script src="{{ asset('js/admin2-settings-fops.js') }}" defer></script>
-    {% elseif activeTab == 'cards' %}
-        <script src="{{ asset('js/admin2-order-copy.js') }}" defer></script>
     {% elseif activeTab == 'shop' %}
         <script src="{{ asset('js/admin2-settings-shop.js') }}" defer></script>
     {% elseif activeTab == 'payment' %}
