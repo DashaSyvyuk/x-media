@@ -550,14 +550,8 @@ class GoodsController extends AbstractController
         $supplierRaw = $request->request->get('supplier_earnings', 0);
         $supplierEarnings = is_numeric($supplierRaw) ? max(0.0, (float) $supplierRaw) : 0.0;
         $notes = trim((string) $request->request->get('notes', ''));
-        $purchasePaidBy = (string) $request->request->get('purchase_paid_by', PlanningGood::PAYER_ME);
-        $deliveryPaidBy = (string) $request->request->get('delivery_paid_by', PlanningGood::PAYER_ME);
-        if (! in_array($purchasePaidBy, PlanningGood::PAYERS, true)) {
-            $purchasePaidBy = PlanningGood::PAYER_ME;
-        }
-        if (! in_array($deliveryPaidBy, PlanningGood::PAYERS, true)) {
-            $deliveryPaidBy = PlanningGood::PAYER_ME;
-        }
+        $purchasePaidBy = $this->resolvePayer($request->request->get('purchase_paid_by'));
+        $deliveryPaidBy = $this->resolvePayer($request->request->get('delivery_paid_by'));
         $isSold = $request->request->getBoolean('is_sold');
         $saleRaw = $request->request->get('sale_price');
         $salePrice = null;
@@ -650,5 +644,16 @@ class GoodsController extends AbstractController
         }
 
         return $params;
+    }
+
+    private function resolvePayer(mixed $raw): string
+    {
+        if (is_array($raw)) {
+            $raw = end($raw);
+        }
+
+        $payer = is_string($raw) || is_numeric($raw) ? (string) $raw : PlanningGood::PAYER_ME;
+
+        return in_array($payer, PlanningGood::PAYERS, true) ? $payer : PlanningGood::PAYER_ME;
     }
 }

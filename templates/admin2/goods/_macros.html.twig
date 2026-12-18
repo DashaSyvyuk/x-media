@@ -7,31 +7,33 @@
     {{- value|number_format(2, '.', ' ') -}} ₴
 {%- endmacro %}
 
-{% macro payer_badge(payer) -%}
-    {%- if payer == 'supplier' -%}
-        <span class="planning-goods-payer planning-goods-payer--supplier" title="Оплатив постачальник">Пост.</span>
-    {%- else -%}
-        <span class="planning-goods-payer planning-goods-payer--me" title="Оплатив я">Я</span>
-    {%- endif -%}
+{% macro payer_money(value, payer) -%}
+    <span class="planning-goods-amount {{ payer == 'supplier' ? 'planning-goods-amount--supplier' : 'planning-goods-amount--me' }}"
+          title="{{ payer == 'supplier' ? 'Оплатив постачальник' : 'Оплатив я' }}">
+        {{- value|number_format(2, '.', ' ') -}} ₴
+    </span>
 {%- endmacro %}
 
-{% macro payer_toggle(name, selected, idPrefix) %}
+{#
+  Slider: off = Я (me), on = Постачальник.
+  Hidden + checkbox with the same name: unchecked → me; checked → supplier (last wins in PHP).
+#}
+{% macro payer_switch(name, selected, id) %}
     {% set selected = selected|default('me') %}
-    {# Hidden + buttons (not radios): same name in create/edit modals would clash document-wide. #}
-    <input type="hidden"
-           name="{{ name }}"
-           id="{{ idPrefix }}_value"
-           value="{{ selected == 'supplier' ? 'supplier' : 'me' }}"
-           class="js-payer-value">
-    <div class="btn-group btn-group-sm planning-goods-payer-toggle" role="group" aria-label="Хто вклав гроші">
-        <button type="button"
-                class="btn btn-outline-secondary js-payer-btn {{ selected != 'supplier' ? 'active' : '' }}"
-                data-payer-target="{{ idPrefix }}_value"
-                data-payer-value="me">Я</button>
-        <button type="button"
-                class="btn btn-outline-secondary js-payer-btn {{ selected == 'supplier' ? 'active' : '' }}"
-                data-payer-target="{{ idPrefix }}_value"
-                data-payer-value="supplier">Постачальник</button>
+    <div class="planning-goods-payer-switch">
+        <span class="planning-goods-payer-switch__label planning-goods-payer-switch__label--me">Я</span>
+        <div class="form-check form-switch mb-0">
+            <input type="hidden" name="{{ name }}" value="me">
+            <input class="form-check-input js-payer-switch"
+                   type="checkbox"
+                   role="switch"
+                   name="{{ name }}"
+                   value="supplier"
+                   id="{{ id }}"
+                   {% if selected == 'supplier' %}checked{% endif %}
+                   aria-label="Хто вклав: постачальник">
+        </div>
+        <span class="planning-goods-payer-switch__label planning-goods-payer-switch__label--supplier">Пост.</span>
     </div>
 {% endmacro %}
 
