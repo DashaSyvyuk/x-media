@@ -575,7 +575,7 @@ class GoodsController extends AbstractController
         $deliveryRaw = $request->request->get('delivery_price', 0);
         $delivery = is_numeric($deliveryRaw) ? max(0.0, (float) $deliveryRaw) : 0.0;
         $supplierRaw = $request->request->get('supplier_earnings', 0);
-        $supplierEarnings = is_numeric($supplierRaw) ? max(0.0, (float) $supplierRaw) : 0.0;
+        $supplierEarnings = is_numeric($supplierRaw) ? (float) $supplierRaw : 0.0;
         $notes = trim((string) $request->request->get('notes', ''));
         $purchasePaidBy = $this->resolvePayer($request->request->get('purchase_paid_by'));
         $deliveryPaidBy = $this->resolvePayer($request->request->get('delivery_paid_by'));
