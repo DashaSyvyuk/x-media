@@ -7,6 +7,34 @@
     {{- value|number_format(2, '.', ' ') -}} ₴
 {%- endmacro %}
 
+{% macro payer_badge(payer) -%}
+    {%- if payer == 'supplier' -%}
+        <span class="planning-goods-payer planning-goods-payer--supplier" title="Оплатив постачальник">Пост.</span>
+    {%- else -%}
+        <span class="planning-goods-payer planning-goods-payer--me" title="Оплатив я">Я</span>
+    {%- endif -%}
+{%- endmacro %}
+
+{% macro payer_toggle(name, selected, idPrefix) %}
+    {% set selected = selected|default('me') %}
+    {# Hidden + buttons (not radios): same name in create/edit modals would clash document-wide. #}
+    <input type="hidden"
+           name="{{ name }}"
+           id="{{ idPrefix }}_value"
+           value="{{ selected == 'supplier' ? 'supplier' : 'me' }}"
+           class="js-payer-value">
+    <div class="btn-group btn-group-sm planning-goods-payer-toggle" role="group" aria-label="Хто вклав гроші">
+        <button type="button"
+                class="btn btn-outline-secondary js-payer-btn {{ selected != 'supplier' ? 'active' : '' }}"
+                data-payer-target="{{ idPrefix }}_value"
+                data-payer-value="me">Я</button>
+        <button type="button"
+                class="btn btn-outline-secondary js-payer-btn {{ selected == 'supplier' ? 'active' : '' }}"
+                data-payer-target="{{ idPrefix }}_value"
+                data-payer-value="supplier">Постачальник</button>
+    </div>
+{% endmacro %}
+
 {% macro month_ua(date) -%}
     {%- set months = {
         1: 'січ', 2: 'лют', 3: 'бер', 4: 'кві', 5: 'тра', 6: 'чер',

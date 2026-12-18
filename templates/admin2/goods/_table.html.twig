@@ -35,13 +35,17 @@
                             <td class="text-muted small">{{ item.batch ? item.batch.displayName : '—' }}</td>
                         {% endif %}
                         <td class="fw-semibold">{{ item.name }}</td>
-                        <td class="text-end text-nowrap">{{ goods_macros.money(item.purchasePrice) }}</td>
+                        <td class="text-end text-nowrap">
+                            <div>{{ goods_macros.money(item.purchasePrice) }}</div>
+                            {{ goods_macros.payer_badge(item.purchasePaidBy) }}
+                        </td>
                         <td class="text-end text-nowrap">
                             {% if item.deliveryPrice > 0 %}
-                                {{ goods_macros.money(item.deliveryPrice) }}
+                                <div>{{ goods_macros.money(item.deliveryPrice) }}</div>
                             {% else %}
-                                <span class="text-muted">—</span>
+                                <div class="text-muted">—</div>
                             {% endif %}
+                            {{ goods_macros.payer_badge(item.deliveryPaidBy) }}
                         </td>
                         <td class="text-end text-nowrap">
                             {% if item.supplierEarnings > 0 %}
@@ -93,7 +97,9 @@
                                     data-warehouse-id="{{ item.warehouse ? item.warehouse.id : '' }}"
                                     data-name="{{ item.name }}"
                                     data-purchase-price="{{ item.purchasePrice }}"
+                                    data-purchase-paid-by="{{ item.purchasePaidBy }}"
                                     data-delivery-price="{{ item.deliveryPrice }}"
+                                    data-delivery-paid-by="{{ item.deliveryPaidBy }}"
                                     data-supplier-earnings="{{ item.supplierEarnings }}"
                                     data-notes="{{ item.notes|default('')|e('html_attr') }}"
                                     data-sale-price="{{ item.salePrice ?? '' }}"

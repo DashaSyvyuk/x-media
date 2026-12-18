@@ -14,6 +14,13 @@ class PlanningGood
 {
     use DateStorageTrait;
 
+    public const PAYER_ME = 'me';
+
+    public const PAYER_SUPPLIER = 'supplier';
+
+    /** @var list<string> */
+    public const PAYERS = [self::PAYER_ME, self::PAYER_SUPPLIER];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer', options: ['unsigned' => true])]
@@ -33,8 +40,14 @@ class PlanningGood
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2)]
     private string $purchasePrice = '0.00';
 
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'me'])]
+    private string $purchasePaidBy = self::PAYER_ME;
+
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2, options: ['default' => 0])]
     private string $deliveryPrice = '0.00';
+
+    #[ORM\Column(type: 'string', length: 16, options: ['default' => 'me'])]
+    private string $deliveryPaidBy = self::PAYER_ME;
 
     #[ORM\Column(type: 'decimal', precision: 12, scale: 2, nullable: true)]
     private ?string $salePrice = null;
@@ -99,6 +112,23 @@ class PlanningGood
         $this->purchasePrice = number_format((float) $purchasePrice, 2, '.', '');
     }
 
+    public function getPurchasePaidBy(): string
+    {
+        return $this->purchasePaidBy;
+    }
+
+    public function setPurchasePaidBy(string $purchasePaidBy): void
+    {
+        $this->purchasePaidBy = in_array($purchasePaidBy, self::PAYERS, true)
+            ? $purchasePaidBy
+            : self::PAYER_ME;
+    }
+
+    public function isPurchasePaidByMe(): bool
+    {
+        return $this->purchasePaidBy === self::PAYER_ME;
+    }
+
     public function getDeliveryPrice(): float
     {
         return (float) $this->deliveryPrice;
@@ -107,6 +137,23 @@ class PlanningGood
     public function setDeliveryPrice(float|string $deliveryPrice): void
     {
         $this->deliveryPrice = number_format((float) $deliveryPrice, 2, '.', '');
+    }
+
+    public function getDeliveryPaidBy(): string
+    {
+        return $this->deliveryPaidBy;
+    }
+
+    public function setDeliveryPaidBy(string $deliveryPaidBy): void
+    {
+        $this->deliveryPaidBy = in_array($deliveryPaidBy, self::PAYERS, true)
+            ? $deliveryPaidBy
+            : self::PAYER_ME;
+    }
+
+    public function isDeliveryPaidByMe(): bool
+    {
+        return $this->deliveryPaidBy === self::PAYER_ME;
     }
 
     public function getSalePrice(): ?float
@@ -161,21 +208,37 @@ class PlanningGood
         $this->isSold = $isSold;
     }
 
+    /** My invested costs that reduce earnings (purchase/delivery only if I paid). */
+    public function getMyCost(): float
+    {
+        $cost = $this->getSupplierEarnings();
+        if ($this->isPurchasePaidByMe()) {
+            $cost += $this->getPurchasePrice();
+        }
+        if ($this->isDeliveryPaidByMe()) {
+            $cost += $this->getDeliveryPrice();
+        }
+
+        return $cost;
+    }
+
     public function getMargin(): ?float
     {
         if (! $this->isSold || $this->salePrice === null) {
             return null;
         }
 
-        return $this->getSalePrice()
-            - $this->getPurchasePrice()
-            - $this->getDeliveryPrice()
-            - $this->getSupplierEarnings();
+        return $this->getSalePrice() - $this->getMyCost();
     }
 
     public function getTotalPurchaseValue(): float
     {
         return $this->getPurchasePrice() + $this->getDeliveryPrice();
+    }
+
+    public static function payerLabel(string $payer): string
+    {
+        return $payer === self::PAYER_SUPPLIER ? 'Постачальник' : 'Я';
     }
 
     public function getTotalSaleValue(): float

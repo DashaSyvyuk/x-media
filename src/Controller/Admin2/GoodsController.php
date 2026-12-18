@@ -161,7 +161,7 @@ class GoodsController extends AbstractController
     }
 
     #[Route('/admin/goods/import-url', name: 'admin2_goods_import_url', methods: ['POST'])]
-    public function importFromUrl(Request $request): Response
+    public function importPreviewUrl(Request $request): Response
     {
         if (! $this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Невірний CSRF-токен.');
@@ -176,13 +176,29 @@ class GoodsController extends AbstractController
             return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
         }
 
-        return $this->runImport($request, function (?AdminUser $owner, bool $createWarehouses) use ($url): array {
-            return $this->importService->importFromUrl($url, $owner, $createWarehouses);
-        });
+        try {
+            $payload = $this->importService->fetchPayloadFromUrl($url);
+            $this->storeImportPreview(
+                $request,
+                $payload,
+                $request->request->has('create_missing_warehouses'),
+                'посилання',
+            );
+        } catch (InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+        } catch (\Throwable $e) {
+            $this->addFlash('error', 'Помилка імпорту: ' . $e->getMessage());
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+        }
+
+        return $this->redirectToRoute('admin2_goods_import_review');
     }
 
     #[Route('/admin/goods/import', name: 'admin2_goods_import', methods: ['POST'])]
-    public function importFile(Request $request): Response
+    public function importPreviewFile(Request $request): Response
     {
         if (! $this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Невірний CSRF-токен.');
@@ -204,23 +220,14 @@ class GoodsController extends AbstractController
             return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
         }
 
-        return $this->runImport($request, function (?AdminUser $owner, bool $createWarehouses) use ($raw): array {
-            return $this->importService->importJson($raw, $owner, $createWarehouses);
-        });
-    }
-
-    /**
-     * @param callable(?AdminUser, bool): array{batches: int, goods: int, warehouses_created: int} $importer
-     */
-    private function runImport(Request $request, callable $importer): Response
-    {
-        /** @var AdminUser|null $user */
-        $user = $this->getUser();
-        $owner = $user instanceof AdminUser ? $user : null;
-        $createWarehouses = $request->request->has('create_missing_warehouses');
-
         try {
-            $result = $importer($owner, $createWarehouses);
+            $payload = $this->importService->parsePayloadJson($raw);
+            $this->storeImportPreview(
+                $request,
+                $payload,
+                $request->request->has('create_missing_warehouses'),
+                'файл',
+            );
         } catch (InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
 
@@ -231,17 +238,129 @@ class GoodsController extends AbstractController
             return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
         }
 
-        $message = sprintf(
-            'Імпортовано: %d блок(ів), %d товар(ів).',
-            $result['batches'],
-            $result['goods'],
-        );
+        return $this->redirectToRoute('admin2_goods_import_review');
+    }
+
+    #[Route('/admin/goods/import/review', name: 'admin2_goods_import_review', methods: ['GET'])]
+    public function importReview(Request $request): Response
+    {
+        $sessionData = $request->getSession()->get(PlanningGoodsImportService::SESSION_KEY);
+        if (! is_array($sessionData) || ! isset($sessionData['payload']) || ! is_array($sessionData['payload'])) {
+            $this->addFlash('error', 'Немає даних для імпорту. Спочатку завантажте посилання або файл.');
+
+            return $this->redirectToRoute('admin2_goods');
+        }
+
+        try {
+            $preview = $this->importService->buildPreview($sessionData['payload']);
+        } catch (InvalidArgumentException $e) {
+            $request->getSession()->remove(PlanningGoodsImportService::SESSION_KEY);
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('admin2_goods');
+        }
+
+        return $this->render('admin2/goods/import_review.html.twig', [
+            'preview'                  => $preview,
+            'createMissingWarehouses'  => (bool) ($sessionData['create_missing_warehouses'] ?? true),
+            'sourceLabel'              => (string) ($sessionData['source'] ?? 'дані'),
+        ]);
+    }
+
+    #[Route('/admin/goods/import/confirm', name: 'admin2_goods_import_confirm', methods: ['POST'])]
+    public function importConfirm(Request $request): Response
+    {
+        if (! $this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Невірний CSRF-токен.');
+
+            return $this->redirectToRoute('admin2_goods');
+        }
+
+        $session = $request->getSession();
+        $sessionData = $session->get(PlanningGoodsImportService::SESSION_KEY);
+        if (! is_array($sessionData) || ! isset($sessionData['payload']) || ! is_array($sessionData['payload'])) {
+            $this->addFlash('error', 'Сесія імпорту закінчилась. Почніть знову.');
+
+            return $this->redirectToRoute('admin2_goods');
+        }
+
+        /** @var list<int|string> $selectedRaw */
+        $selectedRaw = $request->request->all('batch_indexes') ?: [];
+        /** @var list<int|string> $updateRaw */
+        $updateRaw = $request->request->all('update_indexes') ?: [];
+        $selected = array_map('intval', $selectedRaw);
+        $update = array_map('intval', $updateRaw);
+        $createWarehouses = $request->request->has('create_missing_warehouses');
+
+        /** @var AdminUser|null $user */
+        $user = $this->getUser();
+        $owner = $user instanceof AdminUser ? $user : null;
+
+        try {
+            $result = $this->importService->importSelected(
+                $sessionData['payload'],
+                $selected,
+                $update,
+                $owner,
+                $createWarehouses,
+            );
+        } catch (InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('admin2_goods_import_review');
+        } catch (\Throwable $e) {
+            $this->addFlash('error', 'Помилка імпорту: ' . $e->getMessage());
+
+            return $this->redirectToRoute('admin2_goods_import_review');
+        }
+
+        $session->remove(PlanningGoodsImportService::SESSION_KEY);
+
+        $parts = [];
+        if ($result['batches_created'] > 0) {
+            $parts[] = sprintf('створено %d', $result['batches_created']);
+        }
+        if ($result['batches_updated'] > 0) {
+            $parts[] = sprintf('оновлено %d', $result['batches_updated']);
+        }
+        if ($result['batches_skipped'] > 0) {
+            $parts[] = sprintf('пропущено %d', $result['batches_skipped']);
+        }
+        $message = $parts === []
+            ? 'Нічого не імпортовано.'
+            : 'Блоки: ' . implode(', ', $parts) . sprintf('. Товарів: %d.', $result['goods']);
         if ($result['warehouses_created'] > 0) {
             $message .= sprintf(' Створено складів: %d.', $result['warehouses_created']);
         }
         $this->addFlash('success', $message);
 
         return $this->redirectToRoute('admin2_goods', ['view' => 'grouped']);
+    }
+
+    #[Route('/admin/goods/import/cancel', name: 'admin2_goods_import_cancel', methods: ['POST'])]
+    public function importCancel(Request $request): Response
+    {
+        if ($this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
+            $request->getSession()->remove(PlanningGoodsImportService::SESSION_KEY);
+        }
+
+        return $this->redirectToRoute('admin2_goods');
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     */
+    private function storeImportPreview(
+        Request $request,
+        array $payload,
+        bool $createMissingWarehouses,
+        string $source,
+    ): void {
+        $request->getSession()->set(PlanningGoodsImportService::SESSION_KEY, [
+            'payload'                   => $payload,
+            'create_missing_warehouses' => $createMissingWarehouses,
+            'source'                    => $source,
+        ]);
     }
 
     #[Route('/admin/goods', name: 'admin2_goods_create', methods: ['POST'])]
@@ -296,7 +415,18 @@ class GoodsController extends AbstractController
         }
 
         $this->applyGoodData($good, $data);
-        $this->entityManager->flush();
+
+        try {
+            $this->entityManager->flush();
+        } catch (\Throwable $e) {
+            $this->addFlash(
+                'error',
+                'Не вдалося зберегти товар. Перевірте, що виконано міграції БД (поля «хто вклав»). '
+                . $e->getMessage(),
+            );
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request, $data['batch']->getId()));
+        }
 
         $this->addFlash('success', 'Товар оновлено.');
 
@@ -381,7 +511,9 @@ class GoodsController extends AbstractController
      *     warehouse: ?Warehouse,
      *     name: string,
      *     purchase_price: float,
+     *     purchase_paid_by: string,
      *     delivery_price: float,
+     *     delivery_paid_by: string,
      *     supplier_earnings: float,
      *     notes: ?string,
      *     sale_price: ?float,
@@ -418,6 +550,14 @@ class GoodsController extends AbstractController
         $supplierRaw = $request->request->get('supplier_earnings', 0);
         $supplierEarnings = is_numeric($supplierRaw) ? max(0.0, (float) $supplierRaw) : 0.0;
         $notes = trim((string) $request->request->get('notes', ''));
+        $purchasePaidBy = (string) $request->request->get('purchase_paid_by', PlanningGood::PAYER_ME);
+        $deliveryPaidBy = (string) $request->request->get('delivery_paid_by', PlanningGood::PAYER_ME);
+        if (! in_array($purchasePaidBy, PlanningGood::PAYERS, true)) {
+            $purchasePaidBy = PlanningGood::PAYER_ME;
+        }
+        if (! in_array($deliveryPaidBy, PlanningGood::PAYERS, true)) {
+            $deliveryPaidBy = PlanningGood::PAYER_ME;
+        }
         $isSold = $request->request->getBoolean('is_sold');
         $saleRaw = $request->request->get('sale_price');
         $salePrice = null;
@@ -442,7 +582,9 @@ class GoodsController extends AbstractController
             'warehouse'          => $warehouse,
             'name'               => $name,
             'purchase_price'     => (float) $purchaseRaw,
+            'purchase_paid_by'   => $purchasePaidBy,
             'delivery_price'     => $delivery,
+            'delivery_paid_by'   => $deliveryPaidBy,
             'supplier_earnings'  => $supplierEarnings,
             'notes'              => $notes !== '' ? $notes : null,
             'sale_price'         => $salePrice,
@@ -468,7 +610,9 @@ class GoodsController extends AbstractController
      *     warehouse: ?Warehouse,
      *     name: string,
      *     purchase_price: float,
+     *     purchase_paid_by: string,
      *     delivery_price: float,
+     *     delivery_paid_by: string,
      *     supplier_earnings: float,
      *     notes: ?string,
      *     sale_price: ?float,
@@ -481,7 +625,9 @@ class GoodsController extends AbstractController
         $good->setWarehouse($data['warehouse']);
         $good->setName($data['name']);
         $good->setPurchasePrice($data['purchase_price']);
+        $good->setPurchasePaidBy($data['purchase_paid_by']);
         $good->setDeliveryPrice($data['delivery_price']);
+        $good->setDeliveryPaidBy($data['delivery_paid_by']);
         $good->setSupplierEarnings($data['supplier_earnings']);
         $good->setNotes($data['notes']);
         $good->setIsSold($data['is_sold']);

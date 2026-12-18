@@ -31,4 +31,24 @@ class PlanningGoodBatchRepository extends ServiceEntityRepository
             ->getQuery()
             ->getResult();
     }
+
+    public function findOneByDateAndName(string $recordedDateYmd, ?string $name): ?PlanningGoodBatch
+    {
+        $qb = $this->createQueryBuilder('b')
+            ->andWhere('b.recordedDate = :date')
+            ->setParameter('date', $recordedDateYmd)
+            ->orderBy('b.id', 'DESC')
+            ->setMaxResults(1);
+
+        if ($name === null || $name === '') {
+            $qb->andWhere('b.name IS NULL OR b.name = :empty')->setParameter('empty', '');
+        } else {
+            $qb->andWhere('b.name = :name')->setParameter('name', $name);
+        }
+
+        /** @var PlanningGoodBatch|null $batch */
+        $batch = $qb->getQuery()->getOneOrNullResult();
+
+        return $batch;
+    }
 }
