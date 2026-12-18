@@ -2,14 +2,18 @@
 
 namespace App\Controller\Admin2;
 
+use App\Entity\AdminUser;
 use App\Entity\PlanningGood;
 use App\Entity\PlanningGoodBatch;
 use App\Entity\Warehouse;
 use App\Repository\PlanningGoodBatchRepository;
 use App\Repository\PlanningGoodRepository;
+use App\Service\Admin2\PlanningGoodsImportService;
 use Doctrine\ORM\EntityManagerInterface;
+use InvalidArgumentException;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\Security;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -21,6 +25,7 @@ class GoodsController extends AbstractController
         private readonly PlanningGoodBatchRepository $batchRepository,
         private readonly PlanningGoodRepository $goodRepository,
         private readonly EntityManagerInterface $entityManager,
+        private readonly PlanningGoodsImportService $importService,
     ) {
     }
 
@@ -155,6 +160,59 @@ class GoodsController extends AbstractController
         return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
     }
 
+    #[Route('/admin/goods/import', name: 'admin2_goods_import', methods: ['POST'])]
+    public function import(Request $request): Response
+    {
+        if (! $this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Невірний CSRF-токен.');
+
+            return $this->redirectToRoute('admin2_goods');
+        }
+
+        $file = $request->files->get('import_file');
+        if (! $file instanceof UploadedFile || ! $file->isValid()) {
+            $this->addFlash('error', 'Оберіть JSON-файл експорту з garaz28.');
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+        }
+
+        $raw = @file_get_contents($file->getPathname());
+        if ($raw === false || trim($raw) === '') {
+            $this->addFlash('error', 'Не вдалося прочитати файл.');
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+        }
+
+        /** @var AdminUser|null $user */
+        $user = $this->getUser();
+        $createWarehouses = $request->request->has('create_missing_warehouses');
+
+        try {
+            $owner = $user instanceof AdminUser ? $user : null;
+            $result = $this->importService->importJson($raw, $owner, $createWarehouses);
+        } catch (InvalidArgumentException $e) {
+            $this->addFlash('error', $e->getMessage());
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+        } catch (\Throwable $e) {
+            $this->addFlash('error', 'Помилка імпорту: ' . $e->getMessage());
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+        }
+
+        $message = sprintf(
+            'Імпортовано: %d блок(ів), %d товар(ів).',
+            $result['batches'],
+            $result['goods'],
+        );
+        if ($result['warehouses_created'] > 0) {
+            $message .= sprintf(' Створено складів: %d.', $result['warehouses_created']);
+        }
+        $this->addFlash('success', $message);
+
+        return $this->redirectToRoute('admin2_goods', ['view' => 'grouped']);
+    }
+
     #[Route('/admin/goods', name: 'admin2_goods_create', methods: ['POST'])]
     public function createGood(Request $request): Response
     {
@@ -242,12 +300,21 @@ class GoodsController extends AbstractController
     /**
      * @param list<PlanningGood> $goods
      *
-     * @return array{count: int, sold_count: int, purchase: float, delivery: float, sale: float, margin: float}
+     * @return array{
+     *     count: int,
+     *     sold_count: int,
+     *     purchase: float,
+     *     delivery: float,
+     *     supplier_earnings: float,
+     *     sale: float,
+     *     margin: float
+     * }
      */
     public static function totalsFor(array $goods): array
     {
         $purchase = 0.0;
         $delivery = 0.0;
+        $supplierEarnings = 0.0;
         $sale = 0.0;
         $margin = 0.0;
         $soldCount = 0;
@@ -255,6 +322,7 @@ class GoodsController extends AbstractController
         foreach ($goods as $good) {
             $purchase += $good->getTotalPurchaseValue();
             $delivery += $good->getDeliveryPrice();
+            $supplierEarnings += $good->getSupplierEarnings();
             $sale += $good->getTotalSaleValue();
             $itemMargin = $good->getMargin();
             if ($itemMargin !== null) {
@@ -266,12 +334,13 @@ class GoodsController extends AbstractController
         }
 
         return [
-            'count'      => count($goods),
-            'sold_count' => $soldCount,
-            'purchase'   => $purchase,
-            'delivery'   => $delivery,
-            'sale'       => $sale,
-            'margin'     => $margin,
+            'count'             => count($goods),
+            'sold_count'        => $soldCount,
+            'purchase'          => $purchase,
+            'delivery'          => $delivery,
+            'supplier_earnings' => $supplierEarnings,
+            'sale'              => $sale,
+            'margin'            => $margin,
         ];
     }
 
@@ -282,6 +351,8 @@ class GoodsController extends AbstractController
      *     name: string,
      *     purchase_price: float,
      *     delivery_price: float,
+     *     supplier_earnings: float,
+     *     notes: ?string,
      *     sale_price: ?float,
      *     is_sold: bool,
      *     create_count?: int
@@ -313,6 +384,9 @@ class GoodsController extends AbstractController
 
         $deliveryRaw = $request->request->get('delivery_price', 0);
         $delivery = is_numeric($deliveryRaw) ? max(0.0, (float) $deliveryRaw) : 0.0;
+        $supplierRaw = $request->request->get('supplier_earnings', 0);
+        $supplierEarnings = is_numeric($supplierRaw) ? max(0.0, (float) $supplierRaw) : 0.0;
+        $notes = trim((string) $request->request->get('notes', ''));
         $isSold = $request->request->getBoolean('is_sold');
         $saleRaw = $request->request->get('sale_price');
         $salePrice = null;
@@ -333,13 +407,15 @@ class GoodsController extends AbstractController
         }
 
         $data = [
-            'batch'          => $batch,
-            'warehouse'      => $warehouse,
-            'name'           => $name,
-            'purchase_price' => (float) $purchaseRaw,
-            'delivery_price' => $delivery,
-            'sale_price'     => $salePrice,
-            'is_sold'        => $isSold,
+            'batch'              => $batch,
+            'warehouse'          => $warehouse,
+            'name'               => $name,
+            'purchase_price'     => (float) $purchaseRaw,
+            'delivery_price'     => $delivery,
+            'supplier_earnings'  => $supplierEarnings,
+            'notes'              => $notes !== '' ? $notes : null,
+            'sale_price'         => $salePrice,
+            'is_sold'            => $isSold,
         ];
 
         if ($isCreate) {
@@ -362,6 +438,8 @@ class GoodsController extends AbstractController
      *     name: string,
      *     purchase_price: float,
      *     delivery_price: float,
+     *     supplier_earnings: float,
+     *     notes: ?string,
      *     sale_price: ?float,
      *     is_sold: bool
      * } $data
@@ -373,6 +451,8 @@ class GoodsController extends AbstractController
         $good->setName($data['name']);
         $good->setPurchasePrice($data['purchase_price']);
         $good->setDeliveryPrice($data['delivery_price']);
+        $good->setSupplierEarnings($data['supplier_earnings']);
+        $good->setNotes($data['notes']);
         $good->setIsSold($data['is_sold']);
         $good->setSalePrice($data['is_sold'] ? $data['sale_price'] : null);
     }

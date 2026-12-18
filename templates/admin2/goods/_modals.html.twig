@@ -120,6 +120,10 @@
                         <label class="form-label" for="createPlanningGoodDeliveryPrice">Доставка</label>
                         <input type="number" step="0.01" min="0" name="delivery_price" id="createPlanningGoodDeliveryPrice" class="form-control" value="0">
                     </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="createPlanningGoodSupplierEarnings">Заробіток постачальника</label>
+                        <input type="number" step="0.01" min="0" name="supplier_earnings" id="createPlanningGoodSupplierEarnings" class="form-control" value="0">
+                    </div>
                     <div class="col-md-3 js-sale-field">
                         <label class="form-label" for="createPlanningGoodSalePrice">Ціна продажу</label>
                         <input type="number" step="0.01" min="0" name="sale_price" id="createPlanningGoodSalePrice" class="form-control">
@@ -129,6 +133,10 @@
                             <input class="form-check-input js-planning-good-sold-toggle" type="checkbox" name="is_sold" value="1" id="createPlanningGoodIsSold">
                             <label class="form-check-label fw-semibold" for="createPlanningGoodIsSold">Продано</label>
                         </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="createPlanningGoodNotes">Нотатки (для відправки)</label>
+                        <textarea name="notes" id="createPlanningGoodNotes" class="form-control" rows="3" placeholder="ПІБ, телефон, відділення…"></textarea>
                     </div>
                 </div>
             </div>
@@ -182,6 +190,10 @@
                         <label class="form-label" for="editPlanningGoodDeliveryPrice">Доставка</label>
                         <input type="number" step="0.01" min="0" name="delivery_price" id="editPlanningGoodDeliveryPrice" class="form-control" value="0">
                     </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="editPlanningGoodSupplierEarnings">Заробіток постачальника</label>
+                        <input type="number" step="0.01" min="0" name="supplier_earnings" id="editPlanningGoodSupplierEarnings" class="form-control" value="0">
+                    </div>
                     <div class="col-md-3 js-sale-field">
                         <label class="form-label" for="editPlanningGoodSalePrice">Ціна продажу</label>
                         <input type="number" step="0.01" min="0" name="sale_price" id="editPlanningGoodSalePrice" class="form-control">
@@ -192,11 +204,51 @@
                             <label class="form-check-label fw-semibold" for="editPlanningGoodIsSold">Продано</label>
                         </div>
                     </div>
+                    <div class="col-12">
+                        <label class="form-label" for="editPlanningGoodNotes">Нотатки (для відправки)</label>
+                        <textarea name="notes" id="editPlanningGoodNotes" class="form-control" rows="3" placeholder="ПІБ, телефон, відділення…"></textarea>
+                    </div>
                 </div>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Скасувати</button>
                 <button type="submit" class="btn btn-teal">Зберегти</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="modal fade" id="importPlanningGoodsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post"
+              action="{{ path('admin2_goods_import') }}"
+              enctype="multipart/form-data"
+              class="modal-content">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin2_goods') }}">
+            <input type="hidden" name="view" value="{{ view }}">
+            <div class="modal-header">
+                <h2 class="modal-title h5 mb-0">Імпорт з garaz28</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-3">
+                    Завантажте JSON-експорт блоків з меню «Товар» у garaz28
+                    (<code>garaz28.planning_goods</code>.
+                </p>
+                <div class="mb-3">
+                    <label class="form-label" for="importPlanningGoodsFile">Файл .json</label>
+                    <input type="file" name="import_file" id="importPlanningGoodsFile" class="form-control" accept=".json,application/json" required>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="create_missing_warehouses" value="1" id="importCreateWarehouses" checked>
+                    <label class="form-check-label" for="importCreateWarehouses">
+                        Створювати відсутні склади за назвою
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Скасувати</button>
+                <button type="submit" class="btn btn-teal">Імпортувати</button>
             </div>
         </form>
     </div>

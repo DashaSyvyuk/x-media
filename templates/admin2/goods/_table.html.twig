@@ -1,6 +1,8 @@
 {% import 'admin2/goods/_macros.html.twig' as goods_macros %}
+{% import 'admin2/orders/_macros.html.twig' as order_macros %}
 {% set showDate = showDateColumn|default(false) %}
 {% set showBlock = showBlockColumn|default(false) %}
+{% set labelColspan = (showDate ? 1 : 0) + (showBlock ? 1 : 0) + 1 %}
 
 <div class="card border-0 shadow-sm planning-goods-table-card">
     <div class="table-responsive">
@@ -12,8 +14,10 @@
                     <th>Назва</th>
                     <th class="text-end text-nowrap">Закупка</th>
                     <th class="text-end text-nowrap">Доставка</th>
+                    <th class="text-end text-nowrap" title="Враховується у маржі як витрата">Заробіток постачальника</th>
                     <th class="text-end text-nowrap">Продаж</th>
                     <th>Склад</th>
+                    <th>Нотатки</th>
                     <th class="text-center text-nowrap">Статус</th>
                     <th class="text-end text-nowrap">Маржа</th>
                     <th class="text-end text-nowrap">Дії</th>
@@ -40,6 +44,13 @@
                             {% endif %}
                         </td>
                         <td class="text-end text-nowrap">
+                            {% if item.supplierEarnings > 0 %}
+                                {{ goods_macros.money(item.supplierEarnings) }}
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
                             {% if item.sold and item.salePrice is not null %}
                                 {{ goods_macros.money(item.salePrice) }}
                             {% else %}
@@ -47,6 +58,13 @@
                             {% endif %}
                         </td>
                         <td class="text-muted">{{ item.warehouse ? item.warehouse.title : '—' }}</td>
+                        <td class="small planning-goods-notes-cell">
+                            {% if item.notes %}
+                                <span class="planning-goods-notes-text" title="{{ item.notes|e('html_attr') }}">{{ item.notes|nl2br }}</span>
+                            {% else %}
+                                <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
                         <td class="text-center">
                             {% if item.sold %}
                                 <span class="badge planning-goods-badge planning-goods-badge--sold">Продано</span>
@@ -65,6 +83,7 @@
                             {% endif %}
                         </td>
                         <td class="text-end text-nowrap">
+                            {{ order_macros.copy_button(item.shippingClipboardText, 'Скопіювати для відправки') }}
                             <button type="button"
                                     class="btn btn-sm btn-outline-secondary"
                                     data-bs-toggle="modal"
@@ -75,6 +94,8 @@
                                     data-name="{{ item.name }}"
                                     data-purchase-price="{{ item.purchasePrice }}"
                                     data-delivery-price="{{ item.deliveryPrice }}"
+                                    data-supplier-earnings="{{ item.supplierEarnings }}"
+                                    data-notes="{{ item.notes|default('')|e('html_attr') }}"
                                     data-sale-price="{{ item.salePrice ?? '' }}"
                                     data-is-sold="{{ item.sold ? '1' : '0' }}"
                                     title="Редагувати">
@@ -95,12 +116,14 @@
             </tbody>
             <tfoot class="table-light">
                 <tr>
-                    <td colspan="{{ (showDate ? 1 : 0) + (showBlock ? 1 : 0) + 2 }}">
+                    <td colspan="{{ labelColspan }}">
                         <strong>Разом</strong>
                     </td>
                     <td class="text-end text-nowrap"><strong>{{ goods_macros.money(totals.purchase) }}</strong></td>
                     <td class="text-end text-nowrap"><strong>{{ goods_macros.money(totals.delivery) }}</strong></td>
+                    <td class="text-end text-nowrap"><strong>{{ goods_macros.money(totals.supplier_earnings) }}</strong></td>
                     <td class="text-end text-nowrap"><strong>{{ goods_macros.money(totals.sale) }}</strong></td>
+                    <td></td>
                     <td></td>
                     <td class="text-center text-nowrap">
                         <strong>{{ totals.sold_count }}/{{ totals.count }}</strong>

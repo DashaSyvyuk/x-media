@@ -98,12 +98,21 @@ class PlanningGoodBatch
     }
 
     /**
-     * @return array{count: int, sold_count: int, purchase: float, delivery: float, sale: float, margin: float}
+     * @return array{
+     *     count: int,
+     *     sold_count: int,
+     *     purchase: float,
+     *     delivery: float,
+     *     supplier_earnings: float,
+     *     sale: float,
+     *     margin: float
+     * }
      */
     public function getTotals(): array
     {
         $purchase = 0.0;
         $delivery = 0.0;
+        $supplierEarnings = 0.0;
         $sale = 0.0;
         $margin = 0.0;
         $soldCount = 0;
@@ -111,6 +120,7 @@ class PlanningGoodBatch
         foreach ($this->goods as $good) {
             $purchase += $good->getTotalPurchaseValue();
             $delivery += $good->getDeliveryPrice();
+            $supplierEarnings += $good->getSupplierEarnings();
             $sale += $good->getTotalSaleValue();
             $itemMargin = $good->getMargin();
             if ($itemMargin !== null) {
@@ -122,12 +132,13 @@ class PlanningGoodBatch
         }
 
         return [
-            'count'      => $this->goods->count(),
-            'sold_count' => $soldCount,
-            'purchase'   => $purchase,
-            'delivery'   => $delivery,
-            'sale'       => $sale,
-            'margin'     => $margin,
+            'count'              => $this->goods->count(),
+            'sold_count'         => $soldCount,
+            'purchase'           => $purchase,
+            'delivery'           => $delivery,
+            'supplier_earnings'  => $supplierEarnings,
+            'sale'               => $sale,
+            'margin'             => $margin,
         ];
     }
 }
