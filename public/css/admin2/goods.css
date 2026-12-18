@@ -52,6 +52,33 @@
     background: #f0fdf4;
 }
 
+.planning-goods-block.is-locked,
+.planning-goods-block.is-locked.is-sold-out {
+    border-color: #94a3b8;
+    background: #e2e8f0;
+}
+
+.planning-goods-block.is-locked .planning-goods-block__toggle:hover,
+.planning-goods-block.is-locked.is-sold-out .planning-goods-block__toggle:hover {
+    background: #cbd5e1;
+}
+
+.planning-goods-block.is-locked .planning-goods-block__date,
+.planning-goods-block.is-locked.is-sold-out .planning-goods-block__date {
+    background: #cbd5e1;
+}
+
+.planning-goods-block.is-locked .planning-goods-block__actions,
+.planning-goods-block.is-locked.is-sold-out .planning-goods-block__actions {
+    border-left-color: #94a3b8;
+    background: #e2e8f0;
+}
+
+.planning-goods-block.is-locked .planning-goods-block__panel-inner,
+.planning-goods-block.is-locked.is-sold-out .planning-goods-block__panel-inner {
+    background: #f1f5f9;
+}
+
 .planning-goods-block.is-open {
     grid-column: 1 / -1;
 }

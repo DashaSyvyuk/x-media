@@ -206,6 +206,7 @@ final class PlanningGoodsImportService
                         $goodsCreated,
                     );
                     $existing->setName($name);
+                    $existing->setIsLocked((bool) ($batchData['is_locked'] ?? false));
                     $date = DateTime::createFromFormat('Y-m-d', $recordedDate);
                     if ($date instanceof DateTimeInterface) {
                         $existing->setRecordedDate($date);
@@ -222,6 +223,7 @@ final class PlanningGoodsImportService
                 $batch = new PlanningGoodBatch();
                 $batch->setRecordedDate($date);
                 $batch->setName($name);
+                $batch->setIsLocked((bool) ($batchData['is_locked'] ?? false));
                 $this->entityManager->persist($batch);
                 ++$batchesCreated;
 

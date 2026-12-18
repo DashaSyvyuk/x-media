@@ -14,6 +14,7 @@ use InvalidArgumentException;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\Security;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -158,6 +159,32 @@ class GoodsController extends AbstractController
         $this->addFlash('success', 'Блок і всі товари в ньому видалено.');
 
         return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+    }
+
+    #[Route(
+        '/admin/goods/batches/{id}/lock',
+        name: 'admin2_goods_batches_lock',
+        methods: ['POST'],
+        requirements: ['id' => '\d+'],
+    )]
+    public function toggleBatchLock(Request $request, int $id): JsonResponse
+    {
+        if (! $this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
+            return new JsonResponse(['ok' => false, 'error' => 'CSRF invalid'], 403);
+        }
+
+        $batch = $this->batchRepository->find($id);
+        if ($batch === null) {
+            return new JsonResponse(['ok' => false, 'error' => 'Batch not found'], 404);
+        }
+
+        $batch->setIsLocked(! $batch->isLocked());
+        $this->entityManager->flush();
+
+        return new JsonResponse([
+            'ok'        => true,
+            'is_locked' => $batch->isLocked(),
+        ]);
     }
 
     #[Route('/admin/goods/import-url', name: 'admin2_goods_import_url', methods: ['POST'])]
