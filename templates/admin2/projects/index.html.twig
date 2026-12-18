@@ -1,0 +1,84 @@
+{% extends 'admin2/layouts/base.html.twig' %}
+
+{% block title %}Проекти — X-media Admin{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/admin2/projects.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="projects-page">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="page-title mb-1">Проекти</h1>
+            <p class="text-muted mb-0 small">CRM проєктів: креди, підписка, оплати за розробку</p>
+        </div>
+        <button type="button" class="btn btn-teal btn-sm" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+            <i class="bi bi-plus-lg"></i> Новий проєкт
+        </button>
+    </div>
+
+    {% if projects is empty %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-kanban fs-1 d-block mb-2"></i>
+            Проєктів ще немає.
+            <div class="mt-3">
+                <button type="button" class="btn btn-teal btn-sm" data-bs-toggle="modal" data-bs-target="#createProjectModal">
+                    <i class="bi bi-plus-lg"></i> Створити перший
+                </button>
+            </div>
+        </div>
+    {% else %}
+        <div class="projects-grid">
+            {% for project in projects %}
+                {% set subStatus = project.subscriptionStatus %}
+                <article class="project-card {{ project.active ? '' : 'project-card--inactive' }}">
+                    <div class="project-card__body">
+                        <h2 class="project-card__title">{{ project.title }}</h2>
+                        <div class="project-card__client">
+                            {{ project.clientName ?: 'Без клієнта' }}
+                            {% if project.url %}
+                                · <a href="{{ project.url }}" target="_blank" rel="noopener">сайт</a>
+                            {% endif %}
+                        </div>
+                        <div class="project-card__meta">
+                            {% if subStatus == 'ok' %}
+                                <span class="project-badge project-badge--ok">Підписка ок</span>
+                            {% elseif subStatus == 'due_soon' %}
+                                <span class="project-badge project-badge--due">Скоро кінець</span>
+                            {% elseif subStatus == 'overdue' %}
+                                <span class="project-badge project-badge--overdue">Прострочено</span>
+                            {% else %}
+                                <span class="project-badge project-badge--unset">Підписка ?</span>
+                            {% endif %}
+                            {% if project.developmentPrice > 0 %}
+                                <span class="project-badge project-badge--dev">
+                                    Розробка {{ project.developmentPaidTotal|number_format(0, '.', ' ') }}/{{ project.developmentPrice|number_format(0, '.', ' ') }}
+                                </span>
+                            {% endif %}
+                            {% if not project.active %}
+                                <span class="project-badge project-badge--unset">Неактивний</span>
+                            {% endif %}
+                        </div>
+                        <div class="small text-muted">
+                            Оплачено до:
+                            {% if project.hostedUntil %}
+                                <strong>{{ project.hostedUntil|date('d.m.Y') }}</strong>
+                            {% else %}
+                                —
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="project-card__footer">
+                        <a href="{{ path('admin2_projects_show', {id: project.id}) }}" class="btn btn-sm btn-outline-teal w-100">
+                            Відкрити
+                        </a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+
+{% include 'admin2/projects/_modals_project.html.twig' with { project: null } %}
+{% endblock %}
