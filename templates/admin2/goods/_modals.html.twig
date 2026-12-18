@@ -1,3 +1,4 @@
+{% import 'admin2/goods/_macros.html.twig' as goods_macros %}
 {# Batch modals #}
 <div class="modal fade" id="createPlanningGoodBatchModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
@@ -115,10 +116,18 @@
                     <div class="col-md-3">
                         <label class="form-label" for="createPlanningGoodPurchasePrice">Ціна закупки</label>
                         <input type="number" step="0.01" min="0" name="purchase_price" id="createPlanningGoodPurchasePrice" class="form-control" required>
+                        <div class="mt-2">
+                            <div class="form-text mb-1">Хто вклав</div>
+                            {{ goods_macros.payer_toggle('purchase_paid_by', 'me', 'createPurchasePaid') }}
+                        </div>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="createPlanningGoodDeliveryPrice">Доставка</label>
                         <input type="number" step="0.01" min="0" name="delivery_price" id="createPlanningGoodDeliveryPrice" class="form-control" value="0">
+                        <div class="mt-2">
+                            <div class="form-text mb-1">Хто вклав</div>
+                            {{ goods_macros.payer_toggle('delivery_paid_by', 'me', 'createDeliveryPaid') }}
+                        </div>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="createPlanningGoodSupplierEarnings">Заробіток постачальника</label>
@@ -185,10 +194,18 @@
                     <div class="col-md-3">
                         <label class="form-label" for="editPlanningGoodPurchasePrice">Ціна закупки</label>
                         <input type="number" step="0.01" min="0" name="purchase_price" id="editPlanningGoodPurchasePrice" class="form-control" required>
+                        <div class="mt-2">
+                            <div class="form-text mb-1">Хто вклав</div>
+                            {{ goods_macros.payer_toggle('purchase_paid_by', 'me', 'editPurchasePaid') }}
+                        </div>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="editPlanningGoodDeliveryPrice">Доставка</label>
                         <input type="number" step="0.01" min="0" name="delivery_price" id="editPlanningGoodDeliveryPrice" class="form-control" value="0">
+                        <div class="mt-2">
+                            <div class="form-text mb-1">Хто вклав</div>
+                            {{ goods_macros.payer_toggle('delivery_paid_by', 'me', 'editDeliveryPaid') }}
+                        </div>
                     </div>
                     <div class="col-md-3">
                         <label class="form-label" for="editPlanningGoodSupplierEarnings">Заробіток постачальника</label>
@@ -227,8 +244,8 @@
             </div>
             <div class="modal-body">
                 <p class="text-muted small mb-3">
-                    Вставте посилання з garaz28 («Посилання» / «Посилання на всі») —
-                    дані підтягнуться самі, без скачування файлу.
+                    Вставте посилання з garaz28 — далі оберете, які блоки імпортувати
+                    і чи оновлювати вже наявні.
                 </p>
 
                 <form method="post" action="{{ path('admin2_goods_import_url') }}">
@@ -251,7 +268,7 @@
                     </div>
                     <button type="submit" class="btn btn-teal w-100">
                         <i class="bi bi-link-45deg me-1"></i>
-                        Імпортувати з посилання
+                        Далі · вибір блоків
                     </button>
                 </form>
 
@@ -279,7 +296,7 @@
                         </div>
                         <button type="submit" class="btn btn-outline-secondary w-100">
                             <i class="bi bi-upload me-1"></i>
-                            Імпортувати з файлу
+                            Далі · вибір блоків
                         </button>
                     </form>
                 </details>

@@ -321,5 +321,10 @@
             <i class="bi bi-box-seam"></i>
             <span class="sidebar-text">Товар</span>
         </a>
+        <a href="{{ path('admin2_projects') }}"
+           class="sidebar-link sidebar-link--footer {{ currentRoute starts with 'admin2_projects' ? 'active' : '' }}">
+            <i class="bi bi-kanban"></i>
+            <span class="sidebar-text">Проекти</span>
+        </a>
     {% endif %}
 </aside>

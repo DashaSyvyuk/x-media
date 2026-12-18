@@ -1,0 +1,228 @@
+{% extends 'admin2/layouts/base.html.twig' %}
+{% import 'admin2/orders/_macros.html.twig' as order_macros %}
+
+{% block title %}{{ project.title }} — Проекти — X-media Admin{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/admin2/projects.css') }}">
+{% endblock %}
+
+{% block body %}
+{% set subStatus = project.subscriptionStatus %}
+<div class="projects-page">
+    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+        <div>
+            <a href="{{ path('admin2_projects') }}" class="text-muted small d-flex align-items-center gap-1 mb-1">
+                <i class="bi bi-chevron-left"></i> Проекти
+            </a>
+            <h1 class="page-title mb-1">{{ project.title }}</h1>
+            <p class="text-muted mb-0 small">
+                {{ project.clientName ?: 'Без клієнта' }}
+                {% if project.url %}
+                    · <a href="{{ project.url }}" target="_blank" rel="noopener">{{ project.url }}</a>
+                {% endif %}
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#editProjectModal">
+                <i class="bi bi-pencil"></i> Редагувати
+            </button>
+            <form method="post" action="{{ path('admin2_projects_delete', {id: project.id}) }}" class="d-inline"
+                  onsubmit="return confirm('Видалити проєкт «{{ project.title|e('js') }}»?');">
+                <input type="hidden" name="_token" value="{{ csrf_token('admin2_projects') }}">
+                <button type="submit" class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-trash"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div class="project-stats mb-4">
+        <div class="project-stat">
+            <div class="project-stat__label">Підписка</div>
+            <div class="project-stat__value">
+                {% if subStatus == 'ok' %}
+                    <span class="project-badge project-badge--ok">{{ project.subscriptionStatusLabel }}</span>
+                {% elseif subStatus == 'due_soon' %}
+                    <span class="project-badge project-badge--due">{{ project.subscriptionStatusLabel }}</span>
+                {% elseif subStatus == 'overdue' %}
+                    <span class="project-badge project-badge--overdue">{{ project.subscriptionStatusLabel }}</span>
+                {% else %}
+                    <span class="project-badge project-badge--unset">{{ project.subscriptionStatusLabel }}</span>
+                {% endif %}
+            </div>
+            <div class="small text-muted mt-1">
+                до {{ project.hostedUntil ? project.hostedUntil|date('d.m.Y') : '—' }}
+                {% if project.subscriptionAmount > 0 %}
+                    · {{ project.subscriptionAmount|number_format(2, '.', ' ') }} ₴/міс
+                {% endif %}
+            </div>
+        </div>
+        <div class="project-stat">
+            <div class="project-stat__label">Розробка</div>
+            <div class="project-stat__value">
+                {{ project.developmentPaidTotal|number_format(2, '.', ' ') }}
+                <span class="text-muted fw-normal">/ {{ project.developmentPrice|number_format(2, '.', ' ') }} ₴</span>
+            </div>
+            <div class="small text-muted mt-1">
+                Залишок: {{ project.developmentRemaining|number_format(2, '.', ' ') }} ₴
+            </div>
+        </div>
+        <div class="project-stat">
+            <div class="project-stat__label">Креди</div>
+            <div class="project-stat__value">{{ project.credentials|length }}</div>
+        </div>
+        <div class="project-stat">
+            <div class="project-stat__label">Оплат усього</div>
+            <div class="project-stat__value">{{ project.payments|length }}</div>
+            <div class="small text-muted mt-1">
+                Підписка: {{ project.subscriptionPaidTotal|number_format(2, '.', ' ') }} ₴
+            </div>
+        </div>
+    </div>
+
+    {% if project.notes %}
+        <div class="project-section">
+            <div class="project-section__header">
+                <h2 class="project-section__title">Нотатки</h2>
+            </div>
+            <div class="project-section__body">
+                <div class="small" style="white-space: pre-wrap;">{{ project.notes }}</div>
+            </div>
+        </div>
+    {% endif %}
+
+    <section class="project-section">
+        <div class="project-section__header">
+            <h2 class="project-section__title">Креди</h2>
+            <button type="button" class="btn btn-teal btn-sm" data-bs-toggle="modal" data-bs-target="#createCredentialModal">
+                <i class="bi bi-plus-lg"></i> Додати
+            </button>
+        </div>
+        <div class="project-section__body">
+            {% if project.credentials is empty %}
+                <div class="text-muted small">Кредів ще немає.</div>
+            {% else %}
+                <div class="cred-grid">
+                    {% for cred in project.credentials %}
+                        <div class="cred-card">
+                            <div class="cred-card__title">{{ cred.title }}</div>
+                            {% if cred.url %}
+                                <div class="cred-card__row">
+                                    <div class="cred-card__label">URL</div>
+                                    <a href="{{ cred.url }}" target="_blank" rel="noopener">{{ cred.url }}</a>
+                                </div>
+                            {% endif %}
+                            {% if cred.login %}
+                                <div class="cred-card__row">
+                                    <div class="cred-card__label">Логін</div>
+                                    {{ cred.login }}
+                                </div>
+                            {% endif %}
+                            {% if cred.secret %}
+                                <div class="cred-card__row">
+                                    <div class="cred-card__label">Пароль</div>
+                                    <code>{{ cred.secret }}</code>
+                                </div>
+                            {% endif %}
+                            {% if cred.notes %}
+                                <div class="cred-card__row">
+                                    <div class="cred-card__label">Нотатки</div>
+                                    {{ cred.notes|nl2br }}
+                                </div>
+                            {% endif %}
+                            <div class="cred-card__actions">
+                                {{ order_macros.copy_button(cred.clipboardText, 'Скопіювати креди') }}
+                                <button type="button"
+                                        class="btn btn-sm btn-outline-secondary js-edit-credential"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#editCredentialModal"
+                                        data-id="{{ cred.id }}"
+                                        data-update-url="{{ path('admin2_projects_credentials_update', {id: cred.id}) }}"
+                                        data-title="{{ cred.title|e('html_attr') }}"
+                                        data-login="{{ cred.login|default('')|e('html_attr') }}"
+                                        data-secret="{{ cred.secret|default('')|e('html_attr') }}"
+                                        data-url="{{ cred.url|default('')|e('html_attr') }}"
+                                        data-notes="{{ cred.notes|default('')|e('html_attr') }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <form method="post" action="{{ path('admin2_projects_credentials_delete', {id: cred.id}) }}" class="d-inline"
+                                      onsubmit="return confirm('Видалити креди «{{ cred.title|e('js') }}»?');">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('admin2_projects') }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="project-section">
+        <div class="project-section__header">
+            <h2 class="project-section__title">Історія оплат</h2>
+            <button type="button" class="btn btn-teal btn-sm" data-bs-toggle="modal" data-bs-target="#createPaymentModal">
+                <i class="bi bi-plus-lg"></i> Додати оплату
+            </button>
+        </div>
+        <div class="project-section__body p-0">
+            {% if project.payments is empty %}
+                <div class="text-muted small p-3">Оплат ще немає.</div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Дата</th>
+                                <th>Тип</th>
+                                <th class="text-end">Сума</th>
+                                <th>До</th>
+                                <th>Нотатка</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for payment in project.payments %}
+                                <tr>
+                                    <td class="text-nowrap">{{ payment.paidAt|date('d.m.Y') }}</td>
+                                    <td>
+                                        {% if payment.kind == 'development' %}
+                                            <span class="project-badge project-badge--dev">Розробка</span>
+                                        {% else %}
+                                            <span class="project-badge project-badge--ok">Підписка</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end text-nowrap fw-semibold">
+                                        {{ payment.amount|number_format(2, '.', ' ') }} ₴
+                                    </td>
+                                    <td class="text-muted small text-nowrap">
+                                        {{ payment.coversUntil ? payment.coversUntil|date('d.m.Y') : '—' }}
+                                    </td>
+                                    <td class="small">{{ payment.note ?: '—' }}</td>
+                                    <td class="text-end">
+                                        <form method="post" action="{{ path('admin2_projects_payments_delete', {id: payment.id}) }}" class="d-inline"
+                                              onsubmit="return confirm('Видалити оплату?');">
+                                            <input type="hidden" name="_token" value="{{ csrf_token('admin2_projects') }}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </section>
+</div>
+
+{% include 'admin2/projects/_modals_project.html.twig' with { project: project } %}
+{% include 'admin2/projects/_modals_credential.html.twig' %}
+{% include 'admin2/projects/_modals_payment.html.twig' %}
+{% endblock %}
+
+{% block javascripts %}
+<script src="{{ asset('js/admin2-order-copy.js') }}" defer></script>
+<script src="{{ asset('js/admin2-projects.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% set isEdit = project is not null %}
+<div class="modal fade" id="{{ isEdit ? 'editProjectModal' : 'createProjectModal' }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <form method="post"
+              action="{{ isEdit ? path('admin2_projects_update', {id: project.id}) : path('admin2_projects_store') }}"
+              class="modal-content">
+            <input type="hidden" name="_token" value="{{ csrf_token('admin2_projects') }}">
+            <div class="modal-header">
+                <h2 class="modal-title h5 mb-0">{{ isEdit ? 'Редагувати проєкт' : 'Новий проєкт' }}</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Назва</label>
+                        <input type="text" name="title" class="form-control" required maxlength="255"
+                               value="{{ isEdit ? project.title : '' }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Клієнт</label>
+                        <input type="text" name="client_name" class="form-control" maxlength="255"
+                               value="{{ isEdit ? project.clientName : '' }}">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label">URL сайту</label>
+                        <input type="url" name="url" class="form-control" maxlength="500"
+                               placeholder="https://"
+                               value="{{ isEdit ? project.url : '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Оплачено до</label>
+                        <input type="date" name="hosted_until" class="form-control"
+                               value="{{ isEdit and project.hostedUntil ? project.hostedUntil|date('Y-m-d') : '' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Підписка / міс</label>
+                        <input type="number" step="0.01" min="0" name="subscription_amount" class="form-control"
+                               value="{{ isEdit ? project.subscriptionAmount : '0' }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Ціна розробки</label>
+                        <input type="number" step="0.01" min="0" name="development_price" class="form-control"
+                               value="{{ isEdit ? project.developmentPrice : '0' }}">
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check form-switch mb-2">
+                            <input class="form-check-input" type="checkbox" name="is_active" value="1" id="{{ isEdit ? 'edit' : 'create' }}ProjectActive"
+                                   {% if not isEdit or project.active %}checked{% endif %}>
+                            <label class="form-check-label" for="{{ isEdit ? 'edit' : 'create' }}ProjectActive">Активний</label>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label">Нотатки</label>
+                        <textarea name="notes" class="form-control" rows="3">{{ isEdit ? project.notes : '' }}</textarea>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Скасувати</button>
+                <button type="submit" class="btn btn-teal">Зберегти</button>
+            </div>
+        </form>
+    </div>
+</div>
