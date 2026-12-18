@@ -10,6 +10,8 @@ use DateTime;
 use Doctrine\ORM\EntityManagerInterface;
 use InvalidArgumentException;
 use RuntimeException;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 final class PlanningGoodsImportService
 {
@@ -17,7 +19,56 @@ final class PlanningGoodsImportService
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
+        private readonly HttpClientInterface $httpClient,
     ) {
+    }
+
+    /**
+     * Fetch a garaz28 share URL (`/goods/share/{token}`) and import its JSON payload.
+     *
+     * @return array{batches: int, goods: int, warehouses_created: int}
+     */
+    public function importFromUrl(
+        string $url,
+        ?AdminUser $warehouseOwner = null,
+        bool $createMissingWarehouses = true,
+    ): array {
+        $url = trim($url);
+        if ($url === '' || filter_var($url, FILTER_VALIDATE_URL) === false) {
+            throw new InvalidArgumentException('Некоректне посилання.');
+        }
+
+        try {
+            $response = $this->httpClient->request('GET', $url, [
+                'timeout' => 20,
+                'headers' => [
+                    'Accept'     => 'application/json',
+                    'User-Agent' => 'XMediaGoodsTransfer/1.0',
+                ],
+            ]);
+            $status = $response->getStatusCode();
+            $body = $response->getContent(false);
+        } catch (TransportExceptionInterface $e) {
+            throw new InvalidArgumentException(
+                'Не вдалося відкрити посилання. Перевір, що сайт доступний.',
+                0,
+                $e,
+            );
+        }
+
+        if ($status < 200 || $status >= 300) {
+            throw new InvalidArgumentException(sprintf(
+                'Посилання недоступне (код %d).',
+                $status,
+            ));
+        }
+
+        $payload = json_decode($body, true);
+        if (! is_array($payload)) {
+            throw new InvalidArgumentException('За посиланням немає коректних даних товару.');
+        }
+
+        return $this->importPayload($payload, $warehouseOwner, $createMissingWarehouses);
     }
 
     /**
@@ -28,7 +79,6 @@ final class PlanningGoodsImportService
         ?AdminUser $warehouseOwner = null,
         bool $createMissingWarehouses = true,
     ): array {
-
         $payload = json_decode($raw, true);
         if (! is_array($payload)) {
             throw new InvalidArgumentException('Некоректний JSON-файл.');
@@ -51,12 +101,12 @@ final class PlanningGoodsImportService
         $version = (int) ($payload['version'] ?? 0);
 
         if ($format !== self::FORMAT || $version < 1) {
-            throw new InvalidArgumentException('Файл не схожий на експорт товару з garaz28.');
+            throw new InvalidArgumentException('Дані не схожі на експорт товару з garaz28.');
         }
 
         $batches = $payload['batches'] ?? null;
         if (! is_array($batches) || $batches === []) {
-            throw new InvalidArgumentException('У файлі немає блоків для імпорту.');
+            throw new InvalidArgumentException('Немає блоків для імпорту.');
         }
 
         /** @var array<string, Warehouse> $warehousesByTitle */
@@ -153,7 +203,7 @@ final class PlanningGoodsImportService
                 throw $e;
             }
 
-            throw new RuntimeException('Не вдалося імпортувати файл: ' . $e->getMessage(), 0, $e);
+            throw new RuntimeException('Не вдалося імпортувати дані: ' . $e->getMessage(), 0, $e);
         }
 
         return [

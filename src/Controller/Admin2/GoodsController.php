@@ -160,8 +160,29 @@ class GoodsController extends AbstractController
         return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
     }
 
+    #[Route('/admin/goods/import-url', name: 'admin2_goods_import_url', methods: ['POST'])]
+    public function importFromUrl(Request $request): Response
+    {
+        if (! $this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Невірний CSRF-токен.');
+
+            return $this->redirectToRoute('admin2_goods');
+        }
+
+        $url = trim((string) $request->request->get('import_url', ''));
+        if ($url === '') {
+            $this->addFlash('error', 'Вставте посилання на експорт товару.');
+
+            return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
+        }
+
+        return $this->runImport($request, function (?AdminUser $owner, bool $createWarehouses) use ($url): array {
+            return $this->importService->importFromUrl($url, $owner, $createWarehouses);
+        });
+    }
+
     #[Route('/admin/goods/import', name: 'admin2_goods_import', methods: ['POST'])]
-    public function import(Request $request): Response
+    public function importFile(Request $request): Response
     {
         if (! $this->isCsrfTokenValid('admin2_goods', (string) $request->request->get('_token'))) {
             $this->addFlash('error', 'Невірний CSRF-токен.');
@@ -183,13 +204,23 @@ class GoodsController extends AbstractController
             return $this->redirectToRoute('admin2_goods', $this->redirectParams($request));
         }
 
+        return $this->runImport($request, function (?AdminUser $owner, bool $createWarehouses) use ($raw): array {
+            return $this->importService->importJson($raw, $owner, $createWarehouses);
+        });
+    }
+
+    /**
+     * @param callable(?AdminUser, bool): array{batches: int, goods: int, warehouses_created: int} $importer
+     */
+    private function runImport(Request $request, callable $importer): Response
+    {
         /** @var AdminUser|null $user */
         $user = $this->getUser();
+        $owner = $user instanceof AdminUser ? $user : null;
         $createWarehouses = $request->request->has('create_missing_warehouses');
 
         try {
-            $owner = $user instanceof AdminUser ? $user : null;
-            $result = $this->importService->importJson($raw, $owner, $createWarehouses);
+            $result = $importer($owner, $createWarehouses);
         } catch (InvalidArgumentException $e) {
             $this->addFlash('error', $e->getMessage());
 
