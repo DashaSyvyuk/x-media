@@ -2,7 +2,7 @@
 {% set batchTotals = batch.totals %}
 {% set isFullySold = batchTotals.count > 0 and batchTotals.sold_count == batchTotals.count %}
 
-<article class="planning-goods-block {{ isOpen ? 'is-open' : '' }} {{ isFullySold ? 'is-sold-out' : '' }}">
+<article class="planning-goods-block {{ isOpen ? 'is-open' : '' }} {{ isFullySold ? 'is-sold-out' : '' }} {{ batch.locked ? 'is-locked' : '' }}">
     <div class="planning-goods-block__header">
         <button type="button"
                 class="planning-goods-block__toggle"
@@ -26,6 +26,14 @@
         </button>
 
         <div class="planning-goods-block__actions">
+            <button type="button"
+                    class="btn btn-sm btn-outline-secondary js-lock-planning-good-batch"
+                    data-id="{{ batch.id }}"
+                    data-locked="{{ batch.locked ? '1' : '0' }}"
+                    data-csrf="{{ csrf_token('admin2_goods') }}"
+                    title="{{ batch.locked ? 'Відкрити блок' : 'Закрити блок' }}">
+                <i class="bi {{ batch.locked ? 'bi-lock-fill' : 'bi-unlock' }}"></i>
+            </button>
             <button type="button"
                     class="btn btn-sm btn-outline-secondary"
                     data-bs-toggle="modal"

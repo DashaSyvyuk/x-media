@@ -30,8 +30,60 @@
         input.checked = value === 'supplier';
     };
 
+    const togglePlanningGoodBatchLock = async (button) => {
+        const batchId = button.dataset.id;
+        if (!batchId || button.disabled) {
+            return;
+        }
+
+        const block = button.closest('.planning-goods-block');
+        const icon = button.querySelector('i');
+        const formData = new FormData();
+        formData.append('_token', button.dataset.csrf || '');
+
+        button.disabled = true;
+
+        try {
+            const response = await fetch(`/admin/goods/batches/${batchId}/lock`, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: formData,
+            });
+
+            if (!response.ok) {
+                throw new Error('lock failed');
+            }
+
+            const data = await response.json();
+            const isLocked = Boolean(data.is_locked);
+
+            button.dataset.locked = isLocked ? '1' : '0';
+            button.title = isLocked ? 'Відкрити блок' : 'Закрити блок';
+            block?.classList.toggle('is-locked', isLocked);
+
+            if (icon) {
+                icon.className = isLocked ? 'bi bi-lock-fill' : 'bi bi-unlock';
+            }
+        } catch (error) {
+            console.error(error);
+        } finally {
+            button.disabled = false;
+        }
+    };
+
     document.querySelectorAll('.planning-goods-blocks').forEach((container) => {
         container.addEventListener('click', (event) => {
+            const lockButton = event.target.closest('.js-lock-planning-good-batch');
+            if (lockButton) {
+                event.preventDefault();
+                event.stopPropagation();
+                togglePlanningGoodBatchLock(lockButton);
+                return;
+            }
+
             const toggle = event.target.closest('[data-goods-block-toggle]');
             if (!toggle) {
                 return;

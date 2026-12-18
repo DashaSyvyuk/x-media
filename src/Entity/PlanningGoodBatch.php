@@ -28,6 +28,9 @@ class PlanningGoodBatch
     #[ORM\Column(type: 'string', length: 255, nullable: true)]
     private ?string $name = null;
 
+    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    private bool $isLocked = false;
+
     /** @var Collection<int, PlanningGood> */
     #[ORM\OneToMany(mappedBy: 'batch', targetEntity: PlanningGood::class, cascade: ['all'], orphanRemoval: true)]
     #[ORM\OrderBy(['id' => 'DESC'])]
@@ -69,6 +72,16 @@ class PlanningGoodBatch
     {
         $name = $name !== null ? trim($name) : null;
         $this->name = $name !== '' ? $name : null;
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->isLocked;
+    }
+
+    public function setIsLocked(bool $isLocked): void
+    {
+        $this->isLocked = $isLocked;
     }
 
     public function getDisplayName(): string
