@@ -404,7 +404,7 @@ final class PlanningGoodsImportService
             $good->setSupplierEarnings(is_numeric($supplierEarnings) ? (float) $supplierEarnings : 0.0);
             $good->setNotes($notes !== '' ? $notes : null);
             $good->setIsSold($isSold);
-            $good->setSalePrice($isSold && $salePrice !== null && $salePrice !== ''
+            $good->setSalePrice($salePrice !== null && $salePrice !== ''
                 ? (float) $salePrice
                 : null);
 
