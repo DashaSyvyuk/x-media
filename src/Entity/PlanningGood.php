@@ -225,7 +225,17 @@ class PlanningGood
     /** Deal margin: sale − purchase − delivery − supplier earnings (payer is display-only). */
     public function getMargin(): ?float
     {
-        if (! $this->isSold || $this->salePrice === null) {
+        if (! $this->isSold) {
+            return null;
+        }
+
+        return $this->getPreviewMargin();
+    }
+
+    /** Margin even if the item is not marked sold yet (preview / pending). */
+    public function getPreviewMargin(): ?float
+    {
+        if ($this->salePrice === null) {
             return null;
         }
 

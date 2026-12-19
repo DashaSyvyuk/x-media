@@ -582,14 +582,12 @@ class GoodsController extends AbstractController
         $isSold = $request->request->getBoolean('is_sold');
         $saleRaw = $request->request->get('sale_price');
         $salePrice = null;
-
-        if ($isSold) {
-            if ($saleRaw === null || $saleRaw === '' || ! is_numeric($saleRaw) || (float) $saleRaw < 0) {
-                $this->addFlash('error', 'Вкажіть ціну продажу для проданого товару.');
-
-                return null;
-            }
+        if ($saleRaw !== null && $saleRaw !== '' && is_numeric($saleRaw) && (float) $saleRaw >= 0) {
             $salePrice = (float) $saleRaw;
+        } elseif ($isSold) {
+            $this->addFlash('error', 'Вкажіть ціну продажу для проданого товару.');
+
+            return null;
         }
 
         $warehouseId = $request->request->getInt('warehouse_id');
@@ -652,7 +650,7 @@ class GoodsController extends AbstractController
         $good->setSupplierEarnings($data['supplier_earnings']);
         $good->setNotes($data['notes']);
         $good->setIsSold($data['is_sold']);
-        $good->setSalePrice($data['is_sold'] ? $data['sale_price'] : null);
+        $good->setSalePrice($data['sale_price']);
     }
 
     /**

@@ -26,6 +26,7 @@
             </thead>
             <tbody>
                 {% for item in goods %}
+                    {% set pendingSale = not item.sold and item.salePrice is not null %}
                     <tr>
                         {% if showDate %}
                             <td class="text-muted small text-nowrap">
@@ -48,7 +49,7 @@
                         </td>
                         <td class="text-end text-nowrap">
                             {% if item.supplierEarnings != 0 %}
-                                <span class="{{ item.supplierEarnings >= 0 ? 'text-success' : 'text-danger' }} fw-semibold">
+                                <span class="fw-semibold {{ pendingSale ? 'planning-goods-amount--pending' : (item.supplierEarnings >= 0 ? 'text-success' : 'text-danger') }}">
                                     {{ goods_macros.money_signed(item.supplierEarnings) }}
                                 </span>
                             {% else %}
@@ -56,8 +57,10 @@
                             {% endif %}
                         </td>
                         <td class="text-end text-nowrap">
-                            {% if item.sold and item.salePrice is not null %}
-                                {{ goods_macros.money(item.salePrice) }}
+                            {% if item.salePrice is not null %}
+                                <span class="{{ pendingSale ? 'planning-goods-amount--pending' : '' }}">
+                                    {{ goods_macros.money(item.salePrice) }}
+                                </span>
                             {% else %}
                                 <span class="text-muted">—</span>
                             {% endif %}
@@ -77,9 +80,9 @@
                             {% endif %}
                         </td>
                         <td class="text-end text-nowrap">
-                            {% set margin = item.margin %}
+                            {% set margin = item.sold ? item.margin : item.previewMargin %}
                             {% if margin is not null %}
-                                <span class="{{ margin >= 0 ? 'text-success' : 'text-danger' }} fw-semibold">
+                                <span class="fw-semibold {{ pendingSale ? 'planning-goods-amount--pending' : (margin >= 0 ? 'text-success' : 'text-danger') }}">
                                     {{ goods_macros.money_signed(margin) }}
                                 </span>
                             {% else %}
