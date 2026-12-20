@@ -25,6 +25,24 @@ class CrmProject
 
     public const SUBSCRIPTION_UNSET = 'unset';
 
+    public const DEFAULT_CARD_COLOR = '#ffffff';
+
+    /** @var list<string> */
+    public const CARD_COLORS = [
+        '#ffffff',
+        '#fef3c7',
+        '#dcfce7',
+        '#dbeafe',
+        '#e0e7ff',
+        '#fce7f3',
+        '#ffedd5',
+        '#e2e8f0',
+        '#0f766e',
+        '#1d4ed8',
+        '#7c3aed',
+        '#be123c',
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: 'integer', options: ['unsigned' => true])]
@@ -53,6 +71,9 @@ class CrmProject
 
     #[ORM\Column(type: 'boolean', options: ['default' => true])]
     private bool $isActive = true;
+
+    #[ORM\Column(type: 'string', length: 7, options: ['default' => '#ffffff'])]
+    private string $cardColor = self::DEFAULT_CARD_COLOR;
 
     /** @var Collection<int, CrmProjectCredential> */
     #[ORM\OneToMany(
@@ -167,6 +188,41 @@ class CrmProject
     public function setIsActive(bool $isActive): void
     {
         $this->isActive = $isActive;
+    }
+
+    public function getCardColor(): string
+    {
+        return $this->cardColor;
+    }
+
+    public function setCardColor(?string $cardColor): void
+    {
+        $this->cardColor = self::normalizeCardColor($cardColor);
+    }
+
+    public function isCardColorDark(): bool
+    {
+        $hex = ltrim($this->cardColor, '#');
+        if (strlen($hex) !== 6) {
+            return false;
+        }
+
+        $r = hexdec(substr($hex, 0, 2));
+        $g = hexdec(substr($hex, 2, 2));
+        $b = hexdec(substr($hex, 4, 2));
+        $luma = (0.299 * $r + 0.587 * $g + 0.114 * $b) / 255;
+
+        return $luma < 0.55;
+    }
+
+    public static function normalizeCardColor(?string $cardColor): string
+    {
+        $color = strtolower(trim((string) $cardColor));
+        if (preg_match('/^#[0-9a-f]{6}$/', $color) === 1) {
+            return $color;
+        }
+
+        return self::DEFAULT_CARD_COLOR;
     }
 
     /**
