@@ -50,6 +50,24 @@
                         </div>
                     </div>
                     <div class="col-12">
+                        <label class="form-label">Колір картки</label>
+                        {% set selectedColor = isEdit ? project.cardColor : '#ffffff' %}
+                        <input type="hidden" name="card_color" class="js-project-color-value" value="{{ selectedColor }}">
+                        <div class="project-color-picker">
+                            {% for color in constant('App\\Entity\\CrmProject::CARD_COLORS') %}
+                                <button type="button"
+                                        class="project-color-swatch js-project-color-swatch {{ selectedColor == color ? 'is-active' : '' }}"
+                                        data-color="{{ color }}"
+                                        style="background: {{ color }}"
+                                        title="{{ color }}"
+                                        aria-label="Колір {{ color }}"></button>
+                            {% endfor %}
+                            <label class="project-color-custom" title="Свій колір">
+                                <input type="color" class="js-project-color-custom" value="{{ selectedColor }}">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-12">
                         <label class="form-label">Нотатки</label>
                         <textarea name="notes" class="form-control" rows="3">{{ isEdit ? project.notes : '' }}</textarea>
                     </div>

@@ -289,6 +289,7 @@ class CrmProjectsController extends AbstractController
         $project->setUrl((string) $request->request->get('url', ''));
         $project->setNotes((string) $request->request->get('notes', ''));
         $project->setIsActive($request->request->getBoolean('is_active', true));
+        $project->setCardColor((string) $request->request->get('card_color', CrmProject::DEFAULT_CARD_COLOR));
 
         $subRaw = $request->request->get('subscription_amount', 0);
         $devRaw = $request->request->get('development_price', 0);
