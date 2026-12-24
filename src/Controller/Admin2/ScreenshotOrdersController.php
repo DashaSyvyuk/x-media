@@ -49,13 +49,14 @@ class ScreenshotOrdersController extends AbstractController
         if ($this->rozetkaApiClient->isConfigured()) {
             try {
                 $to = new DateTimeImmutable('today');
-                foreach ($this->rozetkaApiClient->fetchOrdersCreatedBetween(
+                $rozetkaOrders = $this->rozetkaApiClient->fetchOrdersCreatedBetween(
                     $from,
                     $to,
                     20,
                     100,
                     'user,delivery,status_data,seller_comment',
-                ) as $apiOrder) {
+                );
+                foreach ($rozetkaOrders as $apiOrder) {
                     $row = $this->presentRozetka($apiOrder);
                     if ($row['key'] === 'rz:0' || in_array($row['key'], $hidden, true)) {
                         continue;
