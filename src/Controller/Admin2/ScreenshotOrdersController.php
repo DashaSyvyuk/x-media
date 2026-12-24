@@ -230,8 +230,8 @@ class ScreenshotOrdersController extends AbstractController
             return $row;
         }
 
-        $type = (string) ($override['type'] ?? '');
-        $ttn = trim((string) ($override['ttn'] ?? ''));
+        $type = $override['type'];
+        $ttn = trim($override['ttn']);
         $row['deliveryType'] = $type;
         $row['ttn'] = $ttn;
         $row['delivery'] = match ($type) {
