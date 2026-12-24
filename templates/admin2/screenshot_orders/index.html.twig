@@ -1,0 +1,136 @@
+{% extends 'admin2/layouts/base.html.twig' %}
+
+{% block title %}Замовлення — X-media Admin{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('css/admin2/orders.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/admin2/screenshot-orders.css') }}">
+{% endblock %}
+
+{% block body %}
+<div class="orders-page screenshot-orders-page">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <h1 class="page-title mb-1">Замовлення</h1>
+            <p class="text-muted mb-0 small">Останні 2 місяці · з {{ from|date('d.m.Y') }}</p>
+        </div>
+    </div>
+
+    {% if apiError %}
+        <div class="alert alert-warning">{{ apiError }}</div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 screenshot-orders-table">
+                <thead class="table-light">
+                    <tr>
+                        <th>Номер замовлення</th>
+                        <th>ПІБ</th>
+                        <th>Телефон</th>
+                        <th>Доставка</th>
+                        <th>Оплата</th>
+                        <th class="text-end">Дії</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if rows is empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">Замовлень немає.</td>
+                        </tr>
+                    {% else %}
+                        {% for row in rows %}
+                            <tr>
+                                <td class="fw-semibold text-nowrap">{{ row.number }}</td>
+                                <td>{{ row.name }}</td>
+                                <td class="text-nowrap">
+                                    {% if row.phone %}
+                                        <span class="screenshot-phone">
+                                            <span class="js-phone-masked">{{ row.phoneMasked }}</span>
+                                            <span class="js-phone-full d-none">{{ row.phone }}</span>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-link p-0 ms-1 js-phone-toggle"
+                                                    title="Показати номер"
+                                                    aria-label="Показати номер">
+                                                <i class="bi bi-eye"></i>
+                                            </button>
+                                        </span>
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </td>
+                                <td class="text-nowrap">{{ row.delivery }}</td>
+                                <td>
+                                    {% if row.paid %}
+                                        <span class="badge text-bg-success">Оплачено</span>
+                                    {% else %}
+                                        <span class="badge text-bg-secondary">Неоплачено</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-secondary js-edit-delivery"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#editDeliveryModal"
+                                            data-key="{{ row.key }}"
+                                            data-type="{{ row.deliveryType }}"
+                                            data-ttn="{{ row.ttn }}"
+                                            title="Редагувати доставку">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form method="post" action="{{ path('screenshot_orders_hide') }}" class="d-inline">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('screenshot_orders') }}">
+                                        <input type="hidden" name="key" value="{{ row.key }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Прибрати зі списку">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="editDeliveryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <form method="post" action="{{ path('screenshot_orders_delivery') }}" class="modal-content" id="editDeliveryForm">
+            <input type="hidden" name="_token" value="{{ csrf_token('screenshot_orders') }}">
+            <input type="hidden" name="key" id="editDeliveryKey" value="">
+            <div class="modal-header">
+                <h2 class="modal-title h5 mb-0">Доставка</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-check mb-2">
+                    <input class="form-check-input js-delivery-type" type="radio" name="delivery_type" value="pickup" id="deliveryPickup">
+                    <label class="form-check-label" for="deliveryPickup">Самовивіз</label>
+                </div>
+                <div class="form-check mb-2">
+                    <input class="form-check-input js-delivery-type" type="radio" name="delivery_type" value="address" id="deliveryAddress">
+                    <label class="form-check-label" for="deliveryAddress">Доставка на адресу</label>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input js-delivery-type" type="radio" name="delivery_type" value="ttn" id="deliveryTtn">
+                    <label class="form-check-label" for="deliveryTtn">ТТН</label>
+                </div>
+                <div class="js-ttn-wrap d-none">
+                    <label class="form-label" for="editDeliveryTtn">Номер ТТН</label>
+                    <input type="text" name="ttn" id="editDeliveryTtn" class="form-control" maxlength="64">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Скасувати</button>
+                <button type="submit" class="btn btn-teal">Зберегти</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+    <script src="{{ asset('js/admin2-screenshot-orders.js') }}" defer></script>
+{% endblock %}
