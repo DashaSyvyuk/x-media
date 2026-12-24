@@ -1,0 +1,15 @@
+.screenshot-orders-table td,
+.screenshot-orders-table th {
+    vertical-align: middle;
+}
+
+.screenshot-phone {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+}
+
+.screenshot-phone .js-phone-toggle {
+    color: #64748b;
+    line-height: 1;
+}

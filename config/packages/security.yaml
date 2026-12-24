@@ -24,6 +24,24 @@ security:
                 path: app_logout
                 target: app_login
 
+        screenshot_orders:
+            pattern: ^/orders
+            context: admin_shared
+            provider: app_user_provider
+            user_checker: App\Security\AdminUserChecker
+            lazy: true
+            custom_authenticators:
+                - App\Security\Admin2Authenticator
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 2592000 # 30 days
+                path: /
+                name: REMEMBERME_ADMIN
+                always_remember_me: true
+            logout:
+                path: admin2_logout
+                target: admin2_login
+
         admin2:
             pattern: ^/admin
             context: admin_shared
@@ -59,6 +77,7 @@ security:
         - { path: ^/admin/login, roles: PUBLIC_ACCESS }
         - { path: ^/admin/sw\.js$, roles: PUBLIC_ACCESS }
         - { path: ^/admin, roles: ROLE_USER }
+        - { path: ^/orders, roles: ROLE_ADMIN }
 
     role_hierarchy:
         ROLE_ADMIN: ROLE_USER

@@ -318,6 +318,19 @@ class OrderRepository extends ServiceEntityRepository
         return $linked;
     }
 
+    /**
+     * @return list<Order>
+     */
+    public function findCreatedSince(\DateTimeInterface $from): array
+    {
+        return $this->createQueryBuilder('o')
+            ->where('o.createdAt >= :from')
+            ->setParameter('from', $from)
+            ->orderBy('o.createdAt', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
     public static function normalizePhoneDigits(?string $phone): string
     {
         return preg_replace('/\D+/', '', (string) $phone) ?? '';
