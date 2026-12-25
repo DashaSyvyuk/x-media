@@ -39,6 +39,9 @@ class ScreenshotOrdersController extends AbstractController
         $apiError = null;
 
         foreach ($this->orderRepository->findCreatedSince($from) as $order) {
+            if ($this->isLocalCanceled($order)) {
+                continue;
+            }
             $row = $this->presentLocal($order);
             if (in_array($row['key'], $hidden, true)) {
                 continue;
@@ -57,6 +60,9 @@ class ScreenshotOrdersController extends AbstractController
                     'user,delivery,status_data,seller_comment',
                 );
                 foreach ($rozetkaOrders as $apiOrder) {
+                    if ($this->isRozetkaCanceled($apiOrder)) {
+                        continue;
+                    }
                     $row = $this->presentRozetka($apiOrder);
                     if ($row['key'] === 'rz:0' || in_array($row['key'], $hidden, true)) {
                         continue;
@@ -67,7 +73,8 @@ class ScreenshotOrdersController extends AbstractController
                 $apiError = $e->getMessage();
             }
         } else {
-            $apiError = 'Rozetka API не налаштовано. Показано лише наші замовлення.';
+            $apiError = 'Rozetka API не налаштовано. '
+                . 'Показано лише наші замовлення.';
         }
 
         usort(
@@ -151,13 +158,15 @@ class ScreenshotOrdersController extends AbstractController
      *     deliveryType: string,
      *     ttn: string,
      *     paid: bool,
-     *     created: string
+     *     created: string,
+     *     createdLabel: string
      * }
      */
     private function presentLocal(Order $order): array
     {
         $phone = $this->normalizePhone($order->getPhone());
         $ttn = trim((string) ($order->getTtn() ?? ''));
+        $created = $order->getCreatedAt();
 
         return [
             'key'          => 'local:' . ($order->getId() ?? 0),
@@ -169,7 +178,8 @@ class ScreenshotOrdersController extends AbstractController
             'deliveryType' => $ttn !== '' ? 'ttn' : '',
             'ttn'          => $ttn,
             'paid'         => $order->getPaymentStatus(),
-            'created'      => $order->getCreatedAt()->format('Y-m-d H:i:s'),
+            'created'      => $created->format('Y-m-d H:i:s'),
+            'createdLabel' => $created->format('d.m.Y H:i'),
         ];
     }
 
@@ -186,7 +196,8 @@ class ScreenshotOrdersController extends AbstractController
      *     deliveryType: string,
      *     ttn: string,
      *     paid: bool,
-     *     created: string
+     *     created: string,
+     *     createdLabel: string
      * }
      */
     private function presentRozetka(array $apiOrder): array
@@ -203,6 +214,7 @@ class ScreenshotOrdersController extends AbstractController
         $phone = $this->normalizePhone((string) ($apiOrder['user_phone'] ?? $user['phone'] ?? ''));
         $ttn = trim((string) ($apiOrder['ttn'] ?? ''));
         $created = (string) ($apiOrder['created'] ?? '');
+        $createdLabel = $this->formatCreatedLabel($created);
 
         return [
             'key'          => 'rz:' . $id,
@@ -215,7 +227,45 @@ class ScreenshotOrdersController extends AbstractController
             'ttn'          => $ttn,
             'paid'         => $this->rozetkaPaymentResolver->isPaid($apiOrder),
             'created'      => $created,
+            'createdLabel' => $createdLabel,
         ];
+    }
+
+    private function isLocalCanceled(Order $order): bool
+    {
+        return in_array($order->getStatus(), [
+            Order::CANCELED_NOT_CONFIRMED,
+            Order::CANCELED_NO_PRODUCT,
+            Order::CANCELED_NOT_PICKED_UP,
+        ], true);
+    }
+
+    /**
+     * @param array<string, mixed> $apiOrder
+     */
+    private function isRozetkaCanceled(array $apiOrder): bool
+    {
+        if ((int) ($apiOrder['status_group'] ?? 0) === 3) {
+            return true;
+        }
+
+        $statusId = (int) ($apiOrder['status'] ?? 0);
+
+        return $statusId >= 13 && $statusId <= 25;
+    }
+
+    private function formatCreatedLabel(string $created): string
+    {
+        $created = trim($created);
+        if ($created === '') {
+            return '—';
+        }
+
+        try {
+            return (new DateTimeImmutable($created))->format('d.m.Y H:i');
+        } catch (\Exception) {
+            return $created;
+        }
     }
 
     /**

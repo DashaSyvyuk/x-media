@@ -25,6 +25,7 @@
             <table class="table table-hover align-middle mb-0 screenshot-orders-table">
                 <thead class="table-light">
                     <tr>
+                        <th>Дата</th>
                         <th>Номер замовлення</th>
                         <th>ПІБ</th>
                         <th>Телефон</th>
@@ -36,11 +37,12 @@
                 <tbody>
                     {% if rows is empty %}
                         <tr>
-                            <td colspan="6" class="text-center text-muted py-4">Замовлень немає.</td>
+                            <td colspan="7" class="text-center text-muted py-4">Замовлень немає.</td>
                         </tr>
                     {% else %}
                         {% for row in rows %}
                             <tr>
+                                <td class="text-nowrap text-muted">{{ row.createdLabel }}</td>
                                 <td class="fw-semibold text-nowrap">{{ row.number }}</td>
                                 <td>{{ row.name }}</td>
                                 <td class="text-nowrap">
