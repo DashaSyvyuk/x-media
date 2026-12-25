@@ -125,7 +125,13 @@ class ScreenshotOrdersController extends AbstractController
     #[Route('/orders/delivery', name: 'screenshot_orders_delivery', methods: ['POST'])]
     public function delivery(Request $request): Response
     {
+        $wantsJson = $request->isXmlHttpRequest()
+            || str_contains((string) $request->headers->get('Accept'), 'application/json');
+
         if (! $this->isCsrfTokenValid('screenshot_orders', (string) $request->request->get('_token'))) {
+            if ($wantsJson) {
+                return new JsonResponse(['ok' => false, 'error' => 'CSRF invalid'], 403);
+            }
             $this->addFlash('error', 'Невірний CSRF-токен.');
 
             return $this->redirectToRoute('screenshot_orders');
@@ -136,12 +142,18 @@ class ScreenshotOrdersController extends AbstractController
         $ttn = trim((string) $request->request->get('ttn', ''));
 
         if ($key === '' || ! in_array($type, ['pickup', 'address', 'ttn'], true)) {
+            if ($wantsJson) {
+                return new JsonResponse(['ok' => false, 'error' => 'Оберіть тип доставки.'], 400);
+            }
             $this->addFlash('error', 'Оберіть тип доставки.');
 
             return $this->redirectToRoute('screenshot_orders');
         }
 
         if ($type === 'ttn' && $ttn === '') {
+            if ($wantsJson) {
+                return new JsonResponse(['ok' => false, 'error' => 'Вкажіть ТТН.'], 400);
+            }
             $this->addFlash('error', 'Вкажіть ТТН.');
 
             return $this->redirectToRoute('screenshot_orders');
@@ -149,11 +161,28 @@ class ScreenshotOrdersController extends AbstractController
 
         $session = $request->getSession();
         $overrides = $this->deliveryMap($session->get(self::SESSION_DELIVERY, []));
+        $savedTtn = $type === 'ttn' ? $ttn : '';
         $overrides[$key] = [
             'type' => $type,
-            'ttn'  => $type === 'ttn' ? $ttn : '',
+            'ttn'  => $savedTtn,
         ];
         $session->set(self::SESSION_DELIVERY, $overrides);
+
+        $label = match ($type) {
+            'pickup'  => 'Самовивіз',
+            'address' => 'Доставка на адресу',
+            default   => 'ТТН: ' . $savedTtn,
+        };
+
+        if ($wantsJson) {
+            return new JsonResponse([
+                'ok'       => true,
+                'key'      => $key,
+                'type'     => $type,
+                'ttn'      => $savedTtn,
+                'delivery' => $label,
+            ]);
+        }
 
         return $this->redirectToRoute('screenshot_orders');
     }
