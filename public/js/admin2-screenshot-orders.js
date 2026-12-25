@@ -97,4 +97,49 @@
         }
         syncTtnField();
     });
+
+    const deliveryForm = document.getElementById('editDeliveryForm');
+    deliveryForm?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+
+        const submitButton = deliveryForm.querySelector('[type="submit"]');
+        if (submitButton) {
+            submitButton.disabled = true;
+        }
+
+        try {
+            const response = await fetch(deliveryForm.action, {
+                method: 'POST',
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
+                body: new FormData(deliveryForm),
+            });
+            const data = await response.json();
+            if (!response.ok || !data.ok) {
+                throw new Error(data.error || 'delivery failed');
+            }
+
+            const editButton = document.querySelector(`.js-edit-delivery[data-key="${CSS.escape(data.key)}"]`);
+            const row = editButton?.closest('tr');
+            const cell = row?.querySelector('.js-delivery-cell');
+            if (cell) {
+                cell.textContent = data.delivery || '—';
+            }
+            if (editButton) {
+                editButton.dataset.type = data.type || '';
+                editButton.dataset.ttn = data.ttn || '';
+            }
+
+            window.bootstrap?.Modal.getInstance(modal)?.hide();
+        } catch (error) {
+            console.error(error);
+            window.alert(error.message || 'Не вдалося зберегти доставку.');
+        } finally {
+            if (submitButton) {
+                submitButton.disabled = false;
+            }
+        }
+    });
 })();
