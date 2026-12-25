@@ -80,13 +80,14 @@
                                             title="Редагувати доставку">
                                         <i class="bi bi-pencil"></i>
                                     </button>
-                                    <form method="post" action="{{ path('screenshot_orders_hide') }}" class="d-inline">
-                                        <input type="hidden" name="_token" value="{{ csrf_token('screenshot_orders') }}">
-                                        <input type="hidden" name="key" value="{{ row.key }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Прибрати зі списку">
-                                            <i class="bi bi-x-lg"></i>
-                                        </button>
-                                    </form>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger js-hide-order"
+                                            data-key="{{ row.key }}"
+                                            data-csrf="{{ csrf_token('screenshot_orders') }}"
+                                            data-url="{{ path('screenshot_orders_hide') }}"
+                                            title="Прибрати зі списку">
+                                        <i class="bi bi-x-lg"></i>
+                                    </button>
                                 </td>
                             </tr>
                         {% endfor %}
