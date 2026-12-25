@@ -9,6 +9,7 @@ use App\Service\Admin2\RozetkaSellerApiClient;
 use DateTimeImmutable;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\Security;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -92,7 +93,13 @@ class ScreenshotOrdersController extends AbstractController
     #[Route('/orders/hide', name: 'screenshot_orders_hide', methods: ['POST'])]
     public function hide(Request $request): Response
     {
+        $wantsJson = $request->isXmlHttpRequest()
+            || str_contains((string) $request->headers->get('Accept'), 'application/json');
+
         if (! $this->isCsrfTokenValid('screenshot_orders', (string) $request->request->get('_token'))) {
+            if ($wantsJson) {
+                return new JsonResponse(['ok' => false, 'error' => 'CSRF invalid'], 403);
+            }
             $this->addFlash('error', 'Невірний CSRF-токен.');
 
             return $this->redirectToRoute('screenshot_orders');
@@ -106,6 +113,10 @@ class ScreenshotOrdersController extends AbstractController
                 $hidden[] = $key;
             }
             $session->set(self::SESSION_HIDDEN, $hidden);
+        }
+
+        if ($wantsJson) {
+            return new JsonResponse(['ok' => true]);
         }
 
         return $this->redirectToRoute('screenshot_orders');

@@ -1,4 +1,50 @@
 (function () {
+    const tableBody = document.querySelector('.screenshot-orders-table tbody');
+
+    const showEmptyRow = () => {
+        if (!tableBody || tableBody.querySelector('.js-hide-order') || tableBody.querySelector('.js-empty-row')) {
+            return;
+        }
+        const row = document.createElement('tr');
+        row.className = 'js-empty-row';
+        row.innerHTML = '<td colspan="7" class="text-center text-muted py-4">Замовлень немає.</td>';
+        tableBody.appendChild(row);
+    };
+
+    document.querySelectorAll('.js-hide-order').forEach((button) => {
+        button.addEventListener('click', async () => {
+            if (button.disabled) {
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('_token', button.dataset.csrf || '');
+            formData.append('key', button.dataset.key || '');
+            button.disabled = true;
+
+            try {
+                const response = await fetch(button.dataset.url || '/orders/hide', {
+                    method: 'POST',
+                    headers: {
+                        Accept: 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                    },
+                    body: formData,
+                });
+
+                if (!response.ok) {
+                    throw new Error('hide failed');
+                }
+
+                button.closest('tr')?.remove();
+                showEmptyRow();
+            } catch (error) {
+                console.error(error);
+                button.disabled = false;
+            }
+        });
+    });
+
     document.querySelectorAll('.js-phone-toggle').forEach((button) => {
         button.addEventListener('click', () => {
             const wrap = button.closest('.screenshot-phone');
