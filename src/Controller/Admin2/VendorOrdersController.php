@@ -51,8 +51,17 @@ class VendorOrdersController extends AbstractController
             $direction,
         );
 
+        $pagination = $this->admin2Paginator->paginate($query, $page, $perPage);
+        $copyTexts = [];
+        foreach ($pagination as $item) {
+            if ($item instanceof VendorOrder) {
+                $copyTexts[$item->getId()] = $this->clipboardFormatter->formatVendorOrder($item);
+            }
+        }
+
         return $this->render('admin2/vendor_orders/index.html.twig', [
-            'pagination'     => $this->admin2Paginator->paginate($query, $page, $perPage),
+            'pagination'     => $pagination,
+            'copyTexts'      => $copyTexts,
             'suppliers'      => $this->supplierRepository->findBy(['active' => true], ['title' => 'ASC']),
             'statusChoices'  => VendorOrder::STATUSES,
             'search'         => $search,
@@ -91,6 +100,62 @@ class VendorOrdersController extends AbstractController
         }
 
         return $this->handleForm($request, $order, false);
+    }
+
+    #[Route('/admin/vendor-orders/{id}/clone', name: 'admin2_vendor_orders_clone', methods: ['POST'])]
+    public function clone(Request $request, int $id): Response
+    {
+        if (! $this->isCsrfTokenValid('vendor_order_action', (string) $request->request->get('_token'))) {
+            $this->addFlash('error', 'Невірний CSRF-токен.');
+
+            return $this->redirectToRoute('admin2_vendor_orders', $request->query->all());
+        }
+
+        $source = $this->vendorOrderRepository->find($id);
+        if (! $source instanceof VendorOrder) {
+            $this->addFlash('error', 'Замовлення постачальника не знайдено.');
+
+            return $this->redirectToRoute('admin2_vendor_orders', $request->query->all());
+        }
+
+        $orderNumber = trim((string) $request->request->get('supplier_order_number', ''));
+        if ($orderNumber === '') {
+            $this->addFlash('error', 'Вкажіть номер замовлення постачальника.');
+
+            return $this->redirectToRoute('admin2_vendor_orders', $request->query->all());
+        }
+
+        $clone = new VendorOrder();
+        $clone->setSupplier($source->getSupplier());
+        $clone->setSupplierOrderNumber($orderNumber);
+        $clone->setNotes($source->getNotes());
+        $clone->setStatus($source->getStatus());
+
+        if ($source->getItems()->isEmpty() && trim($source->getProductTitle()) !== '') {
+            $legacyItem = new VendorOrderItem();
+            $legacyItem->setTitle($source->getProductTitle());
+            $legacyItem->setPrice($source->getPrice());
+            $clone->addItem($legacyItem);
+        } else {
+            foreach ($source->getItems() as $item) {
+                $copy = new VendorOrderItem();
+                $copy->setTitle($item->getTitle());
+                $copy->setQuantity($item->getQuantity());
+                $copy->setPrice($item->getPrice());
+                $clone->addItem($copy);
+            }
+        }
+
+        $clone->syncFromItems();
+        $this->entityManager->persist($clone);
+        $this->entityManager->flush();
+
+        $this->addFlash(
+            'success',
+            sprintf('Замовлення постачальника скопійовано як #%d.', $clone->getId()),
+        );
+
+        return $this->redirectToRoute('admin2_vendor_orders_edit', ['id' => $clone->getId()]);
     }
 
     #[Route('/admin/vendor-orders/{id}/complete', name: 'admin2_vendor_orders_complete', methods: ['POST'])]
