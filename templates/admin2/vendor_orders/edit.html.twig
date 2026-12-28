@@ -18,7 +18,14 @@
             <h1 class="page-title mb-0">{{ isNew ? 'Нове замовлення постачальника' : 'Замовлення #' ~ vendorOrder.id }}</h1>
             {% if not isNew %}
                 <div class="d-flex align-items-center gap-2">
-                    {{ order_macros.copy_button(copyText|default(null)) }}
+                    {{ order_macros.copy_button(copyText|default(null), 'Скопіювати інформацію') }}
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary"
+                            title="Копіювати замовлення"
+                            data-bs-toggle="modal"
+                            data-bs-target="#cloneVendorOrderModal">
+                        <i class="bi bi-copy"></i>
+                    </button>
                     {{ vendor_macros.status_badge(vendorOrder.status) }}
                     <div class="text-end">
                         <div class="text-muted small">Сума</div>
@@ -105,13 +112,44 @@
                     <input type="hidden" name="_token" value="{{ csrf_token('vendor_order_action') }}">
                     <button type="submit"
                             class="btn btn-outline-danger btn-sm"
+                            title="Видалити"
                             data-confirm="Видалити замовлення постачальника #{{ vendorOrder.id }}?">
-                        Видалити замовлення
+                        <i class="bi bi-trash"></i>
                     </button>
                 </form>
             {% endif %}
         </div>
     </div>
+
+    {% if not isNew %}
+        <div class="modal fade" id="cloneVendorOrderModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="post"
+                      action="{{ path('admin2_vendor_orders_clone', {id: vendorOrder.id}) }}"
+                      class="modal-content">
+                    <input type="hidden" name="_token" value="{{ csrf_token('vendor_order_action') }}">
+                    <div class="modal-header">
+                        <h2 class="modal-title h5 mb-0">Копіювати замовлення</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted small mb-3">Номер замовлення новий, решта даних візьметься з вибраного.</p>
+                        <label class="form-label" for="cloneVendorOrderNumber">№ постачальника</label>
+                        <input type="text"
+                               name="supplier_order_number"
+                               id="cloneVendorOrderNumber"
+                               class="form-control"
+                               required
+                               placeholder="{{ vendorOrder.supplierOrderNumber }}">
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Скасувати</button>
+                        <button type="submit" class="btn btn-teal">Копіювати</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
 {% endblock %}
 
 {% block javascripts %}

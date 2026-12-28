@@ -244,7 +244,6 @@ final class RozetkaSellerApiClient
         \DateTimeInterface $to,
         int $maxPages = 15,
         int $pageSize = 100,
-        ?string $expand = null,
     ): array {
         if (! $this->isConfigured()) {
             return [];
@@ -262,7 +261,7 @@ final class RozetkaSellerApiClient
                     'created_from' => $from->format('Y-m-d'),
                     'created_to'   => $to->format('Y-m-d'),
                     'sort'         => '-id',
-                    'expand'       => $expand ?? 'purchases,item_details,status_data,seller_comment',
+                    'expand'       => 'purchases,item_details,status_data,seller_comment',
                 ]);
             } catch (\Throwable $e) {
                 $this->logger->error('Rozetka orders-for-stats fetch failed.', [

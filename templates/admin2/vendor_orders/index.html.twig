@@ -75,15 +75,39 @@
                             <td data-label="Дата">{{ item.createdAt|date('d.m.Y H:i') }}</td>
                             <td class="text-end text-nowrap col-actions" data-label="">
                                 <div class="table-actions">
-                                    <a href="{{ path('admin2_vendor_orders_edit', {id: item.id}) }}" class="btn btn-sm btn-outline-secondary">Редагувати</a>
+                                    {% if copyTexts[item.id]|default('') %}
+                                        <button type="button"
+                                                class="table-action table-action--teal order-copy-btn"
+                                                data-copy-text="{{ copyTexts[item.id]|json_encode|e('html_attr') }}"
+                                                data-copy-title="Скопіювати інформацію"
+                                                title="Скопіювати інформацію">
+                                            <i class="bi bi-clipboard"></i>
+                                        </button>
+                                    {% endif %}
+                                    <button type="button"
+                                            class="table-action table-action--teal js-clone-vendor-order"
+                                            title="Копіювати замовлення"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#cloneVendorOrderModal"
+                                            data-id="{{ item.id }}"
+                                            data-number="{{ item.supplierOrderNumber|e('html_attr') }}"
+                                            data-action="{{ path('admin2_vendor_orders_clone', {id: item.id}) ~ (app.request.queryString ? '?' ~ app.request.queryString : '') }}">
+                                        <i class="bi bi-copy"></i>
+                                    </button>
+                                    <a href="{{ path('admin2_vendor_orders_edit', {id: item.id}) }}"
+                                       class="table-action table-action--teal"
+                                       title="Редагувати">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
                                     <form method="post"
                                           action="{{ path('admin2_vendor_orders_delete', {id: item.id}) ~ (app.request.queryString ? '?' ~ app.request.queryString : '') }}"
                                           class="d-inline">
                                         <input type="hidden" name="_token" value="{{ csrf_token('vendor_order_action') }}">
                                         <button type="submit"
-                                                class="btn btn-sm btn-outline-danger"
+                                                class="table-action table-action--danger"
+                                                title="Видалити"
                                                 data-confirm="Видалити замовлення постачальника #{{ item.id }}?">
-                                            Видалити
+                                            <i class="bi bi-trash"></i>
                                         </button>
                                     </form>
                                 </div>
@@ -96,9 +120,31 @@
             </table>
         </div>
     </div>
+
+    <div class="modal fade" id="cloneVendorOrderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form method="post" id="cloneVendorOrderForm" action="" class="modal-content">
+                <input type="hidden" name="_token" value="{{ csrf_token('vendor_order_action') }}">
+                <div class="modal-header">
+                    <h2 class="modal-title h5 mb-0">Копіювати замовлення</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрити"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Номер замовлення новий, решта даних візьметься з вибраного.</p>
+                    <label class="form-label" for="cloneVendorOrderNumber">№ постачальника</label>
+                    <input type="text" name="supplier_order_number" id="cloneVendorOrderNumber" class="form-control" required>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Скасувати</button>
+                    <button type="submit" class="btn btn-teal">Копіювати</button>
+                </div>
+            </form>
+        </div>
+    </div>
 {% endblock %}
 
 {% block javascripts %}
+    <script src="{{ asset('js/admin2-order-copy.js') }}" defer></script>
     <script>
         document.querySelectorAll('[data-confirm]').forEach((button) => {
             button.closest('form')?.addEventListener('submit', (event) => {
@@ -106,6 +152,21 @@
                     event.preventDefault();
                 }
             });
+        });
+
+        const cloneModal = document.getElementById('cloneVendorOrderModal');
+        cloneModal?.addEventListener('show.bs.modal', (event) => {
+            const button = event.relatedTarget;
+            if (!button) {
+                return;
+            }
+            document.getElementById('cloneVendorOrderForm').action = button.dataset.action || '';
+            const numberInput = document.getElementById('cloneVendorOrderNumber');
+            numberInput.value = '';
+            numberInput.placeholder = button.dataset.number || '';
+        });
+        cloneModal?.addEventListener('shown.bs.modal', () => {
+            document.getElementById('cloneVendorOrderNumber')?.focus();
         });
     </script>
 {% endblock %}
